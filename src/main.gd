@@ -33,6 +33,7 @@ var _run_tests := false
 var _want_creature := false
 var _creature_still := false
 var _hercam := 0.0
+var _want_fp := false
 var _topdown := -1
 
 func _ready() -> void:
@@ -466,6 +467,8 @@ func _parse_debug_args() -> void:
 			_run_tests = true
 		elif a.begins_with("--topdown="):
 			_topdown = int(a.substr(10))
+		elif a == "--fp":
+			_want_fp = true
 		elif a.begins_with("--hercam="):
 			_hercam = float(a.substr(9))
 			_want_creature = true
@@ -484,7 +487,7 @@ func _parse_debug_args() -> void:
 		player.frozen = false
 		hud.close_panel()
 		player.teleport(Vector3(_shot_at.x, _shot_at.y, _shot_at.z), _shot_at.w)
-		player.set_view(true)
+		player.set_view(not _want_fp)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if _topdown >= 0:
 			var cam := Camera3D.new()
