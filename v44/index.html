@@ -110,9 +110,9 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="game-1798532111.js"></script>
+		<script src="game-1798532196.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"game-1798532111","experimentalVK":false,"fileSizes":{"game-1798532111.pck?v=1798532111":48182304,"index.wasm":41833007},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"game-1798532196","experimentalVK":false,"fileSizes":{"game-1798532196.pck?v=1798532196":48182304,"index.wasm":41833007},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = true;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -251,7 +251,8 @@ text-shadow:0 0 18px rgba(140,180,170,.25);animation:flick 6s infinite;}
 		var c=document.querySelector('canvas');
 		if(p&&p.max&&p.value>0){
 			var v=Math.round((p.value/p.max)*100);
-			pct.textContent=v+'%';
+			var mb=(p.value/1048576).toFixed(1), tot=(p.max/1048576).toFixed(1);
+			pct.textContent=mb+' / '+tot+' MB   '+v+'%';
 			bar.style.width=v+'%';
 		}
 		var started=(st&&(st.style.visibility==='hidden'||st.style.display==='none'))||(c&&c.width>320);
