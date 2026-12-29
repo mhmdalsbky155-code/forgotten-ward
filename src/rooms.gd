@@ -74,7 +74,7 @@ func _clutter() -> void:
 	var x1 := _x1()
 	var z0 := _z0()
 	var z1 := _z1()
-	var n := 3 + rng.randi_range(0, 3)
+	var n := 5 + rng.randi_range(0, 4)
 	for i in n:
 		var wall := rng.randi_range(0, 3)
 		var px := 0.0
@@ -233,11 +233,23 @@ func _ward() -> void:
 	var x1 := _x1()
 	var zc := (_z0() + _z1()) * 0.5
 	var beds := int((x1 - x0) / 3.0)
+	var back_z := _z1() - 0.06 if side == "north" else _z0() + 0.06
+	var back_rot := PI if side == "north" else 0.0
 	for i in beds:
 		var bx := x0 + 1.6 + i * 3.0
 		Props.bed(b, P(bx, zc - 0.6), 0.0, i == 1)
+		Props.bed_rails(b, P(bx, zc - 0.6))
 		Props.iv_stand(b, P(bx + 0.9, zc - 1.2))
+		Props.wall_monitor(b, P(bx, back_z), back_rot, 1.72)
+		Props.chair(b, P(bx + 1.15, zc + 0.55), PI * 0.5)
+		Props.chair(b, P(bx - 1.15, zc + 0.55), -PI * 0.5)
+		Props.bin(b, P(bx + 1.55, zc - 1.7))
 		b.box("paint_white", P(bx - 0.75, zc - 0.6, 0.55), Vector3(0.4, 0.5, 0.4))
+	for i in beds:
+		Props.curtain_rail(b, P(x0 + 1.6 + i * 3.0 + 1.5, zc - 0.6), 2.0, PI * 0.5, 2.28)
+	Props.wheelchair(b, P(x1 - 0.75, zc + 1.9), PI * 0.35)
+	Props.gurney(b, P(x0 + 1.1, zc + 2.1), 0.12, false)
+	Props.papers(b, P(x0 + 2.4, zc + 0.9), rng, 5)
 	Props.screen(b, P((x0 + x1) * 0.5, zc + 1.4), 0.0, 3)
 	Props.decal_quad(b, P((x0 + x1) * 0.5, zc - 0.2, 0.02), 0.0, "res://textures/posters/blood_smear.png", 2.0)
 	Props.papers(b, P((x0 + x1) * 0.5, zc + 0.6), rng, 6)

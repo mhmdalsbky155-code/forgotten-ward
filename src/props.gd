@@ -265,3 +265,31 @@ static func decal_quad(b: Build, pos: Vector3, rot_y: float, path: String, size:
 	mi.rotation = Vector3(0, rot_y, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b_static_parent(mi)
+
+# ---- density pass: the things that make a ward read as abandoned in a hurry
+static func bed_rails(b: Build, pos: Vector3, rot_y: float = 0.0) -> void:
+	var r := Basis(Vector3.UP, rot_y)
+	var p := func(l: Vector3) -> Vector3: return pos + r * l
+	for sx in [-0.47, 0.47]:
+		b.box("chrome", p.call(Vector3(sx, 0.68, 0.0)), Vector3(0.035, 0.035, 1.3))
+		b.box("chrome", p.call(Vector3(sx, 0.42, 0.0)), Vector3(0.03, 0.03, 1.24))
+		b.box("chrome", p.call(Vector3(sx, 0.55, -0.62)), Vector3(0.035, 0.34, 0.035))
+		b.box("chrome", p.call(Vector3(sx, 0.55, 0.62)), Vector3(0.035, 0.34, 0.035))
+
+static func curtain_rail(b: Build, pos: Vector3, length: float, rot_y: float = 0.0, h: float = 2.3) -> void:
+	var r := Basis(Vector3.UP, rot_y)
+	var p := func(l: Vector3) -> Vector3: return pos + r * l
+	b.box("chrome", p.call(Vector3(0, h, 0)), Vector3(length, 0.035, 0.035), rot_y)
+	var n := int(length / 0.95)
+	for i in n:
+		var off := -length * 0.5 + 0.48 + i * 0.95
+		b.box("fabric", p.call(Vector3(off, h - 0.85, 0.04)), Vector3(0.56, 1.45, 0.03), rot_y)
+		b.box("chrome", p.call(Vector3(off, h - 0.06, 0.02)), Vector3(0.05, 0.05, 0.05), rot_y)
+
+static func wall_monitor(b: Build, pos: Vector3, rot_y: float = 0.0, h: float = 1.72) -> void:
+	var r := Basis(Vector3.UP, rot_y)
+	var p := func(l: Vector3) -> Vector3: return pos + r * l
+	b.box("chrome", p.call(Vector3(0, h, 0.22)), Vector3(0.05, 0.05, 0.46), rot_y)
+	b.box("chrome", p.call(Vector3(0, h - 0.14, 0.44)), Vector3(0.04, 0.28, 0.04), rot_y)
+	b.box("dark", p.call(Vector3(0, h, 0.5)), Vector3(0.46, 0.32, 0.05), rot_y)
+	b.box("lamp_cold", p.call(Vector3(0, h, 0.475)), Vector3(0.4, 0.26, 0.02), rot_y)

@@ -54,8 +54,8 @@ sting.wav::AudioStreamWAV::7630427035124835790::1798507593::1798507843::1::::<><
 torch_click.wav::AudioStreamWAV::9125608402735483266::1798507593::1798507843::1::::<><>::
 unlock.wav::AudioStreamWAV::3752456128597949010::1798507593::1798507843::1::::<><>::
 whisper.wav::AudioStreamWAV::5499844292993390566::1798507593::1798507843::1::::<><>::
-::res://build/::1798525746
-::res://build/web/::1798525746
+::res://build/::1798526079
+::res://build/web/::1798526079
 ::res://fonts/::946684800
 IBMPlexMono-Regular.ttf.ttf::FontFile::2328357774897268579::1798507422::1798507839::1::::<><>::
 Inter.ttf::FontFile::4094090356661955890::1798507422::1798507839::1::::<><>::
@@ -82,9 +82,9 @@ main.gd::GDScript::-1::1798519998::0::1::::<>Node3D<>::
 mats.gd::GDScript::-1::1798520311::0::1::::Mats<>RefCounted<>::
 panels.gd::GDScript::-1::1798507855::0::1::::Panels<>RefCounted<>::
 player.gd::GDScript::-1::1798522503::0::1::::Player<>CharacterBody3D<>::
-props.gd::GDScript::-1::1798518146::0::1::::Props<>RefCounted<>::
+props.gd::GDScript::-1::1798526032::0::1::::Props<>RefCounted<>::
 puzzles.gd::GDScript::-1::1798507623::0::1::::Puzzles<>RefCounted<>::
-rooms.gd::GDScript::-1::1798525672::0::1::::Rooms<>RefCounted<>::
+rooms.gd::GDScript::-1::1798526032::0::1::::Rooms<>RefCounted<>::
 station.gd::GDScript::-1::1798507643::0::1::::Station<>StaticBody3D<>::
 story.gd::GDScript::-1::1798507623::0::1::::Story<>RefCounted<>::
 world.gd::GDScript::-1::1798514428::0::1::::World<>RefCounted<>::
