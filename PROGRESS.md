@@ -9,7 +9,7 @@ Engine: Godot 4.3 at /workspace/bin/Godot_v4.3-stable_linux.x86_64, templates in
     /workspace/bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --import
     /workspace/bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html
     # then re-apply the HTML patch (coi script + loading overlay) - see tools/patch_html.py (TODO: scripted)
-    # push: git -c http.extraheader="AUTHORIZATION: basic $AUTH" push URL HEAD:main
+    # deploy: ./tools/deploy.sh (builds, patches html, pushes gh-pages and main)
     # token: /tmp/ghtok (copied from vault, 0600). Never print it.
 
 ## Screenshots
