@@ -231,13 +231,32 @@ func _corridor_dressing(b: Build, x0: float, x1: float) -> void:
 	# pipes and cable trays along the ceiling, wall damage, papers
 	Props.pipes(b, x0 + 1.0, CORR_Z - 0.25, x1 - 1.0, CORR_Z - 0.25, CEIL - 0.18, 0.05)
 	Props.pipes(b, x0 + 1.0, -CORR_Z + 0.25, x1 - 1.0, -CORR_Z + 0.25, CEIL - 0.26, 0.04)
-	var x := x0 + 3.0
+	var x := x0 + 2.5
 	while x < x1 - 2.0:
-		if rng.randf() < 0.5:
-			Props.debris(b, Vector3(x, 0, rng.randf_range(-1.2, 1.2)), rng, 3)
-		if rng.randf() < 0.35:
-			Props.papers(b, Vector3(x, 0, rng.randf_range(-1.2, 1.2)), rng, 4)
-		x += rng.randf_range(4.0, 7.0)
+		var side_z: float = rng.randf_range(-1.15, 1.15)
+		var pick := rng.randi_range(0, 7)
+		match pick:
+			0:
+				Props.gurney(b, Vector3(x, 0, side_z), rng.randf_range(-0.4, 0.4), rng.randf() > 0.5)
+			1:
+				Props.wheelchair(b, Vector3(x, 0, side_z), rng.randf_range(0, TAU))
+			2:
+				Props.bin(b, Vector3(x, 0, side_z))
+			3:
+				Props.chair(b, Vector3(x, 0, side_z), rng.randf_range(0, TAU))
+			4:
+				Props.iv_stand(b, Vector3(x, 0, side_z))
+			5:
+				Props.trolley(b, Vector3(x, 0, side_z), rng.randf_range(0, TAU))
+			6:
+				Props.screen(b, Vector3(x, 0, side_z), rng.randf_range(-0.6, 0.6), 3)
+			7:
+				Props.debris(b, Vector3(x, 0, side_z), rng, 4)
+		if rng.randf() < 0.6:
+			Props.papers(b, Vector3(x + 1.0, 0, rng.randf_range(-1.2, 1.2)), rng, 3)
+		if rng.randf() < 0.25:
+			Props.decal_quad(b, Vector3(x, 0.02, side_z), rng.randf_range(0, TAU), "res://textures/posters/puddle.png", rng.randf_range(1.2, 2.2))
+		x += rng.randf_range(4.5, 6.5)
 
 func _build_stairwell(node: Node3D, y: float, i: int) -> void:
 	var b := Build.new()

@@ -45,6 +45,7 @@ func build() -> void:
 		"chapel": _chapel()
 		"sealed": _sealed()
 		_: _store()
+	_clutter()
 	# one working fixture per room (the lesson: rooms read as beacons)
 	var cx := r.position.x + r.size.x * 0.5
 	var cz := r.position.y + r.size.y * 0.45
@@ -58,6 +59,53 @@ func build() -> void:
 
 	Props.flush_pending(node)
 	b.commit(node)
+
+func _clutter() -> void:
+	# generic dressing so no room reads as an empty box. Big things hug walls,
+	# small things cluster near them.
+	var x0 := _x0()
+	var x1 := _x1()
+	var z0 := _z0()
+	var z1 := _z1()
+	var n := 3 + rng.randi_range(0, 3)
+	for i in n:
+		var wall := rng.randi_range(0, 3)
+		var px := 0.0
+		var pz := 0.0
+		match wall:
+			0:
+				px = rng.randf_range(x0 + 1.0, x1 - 1.0)
+				pz = z1 - 0.6
+			1:
+				px = rng.randf_range(x0 + 1.0, x1 - 1.0)
+				pz = z0 + 0.6
+			2:
+				px = x0 + 0.7
+				pz = rng.randf_range(z0 + 1.0, z1 - 1.0)
+			_:
+				px = x1 - 0.7
+				pz = rng.randf_range(z0 + 1.0, z1 - 1.0)
+		var kind := rng.randi_range(0, 6)
+		match kind:
+			0:
+				Props.cabinet(b, P(px, pz), rng.randf_range(0, TAU), 0.9, 1.8, 0.5)
+			1:
+				Props.bin(b, P(px, pz))
+			2:
+				Props.debris(b, P(px, pz), rng, 5)
+			3:
+				Props.chair(b, P(px, pz), rng.randf_range(0, TAU))
+			4:
+				b.box("wood", P(px, pz, 0.3), Vector3(0.6, 0.6, 0.5), rng.randf_range(0, TAU))
+				b.box("wood", P(px + 0.1, pz + 0.1, 0.75), Vector3(0.4, 0.3, 0.4), rng.randf_range(0, TAU))
+			5:
+				Props.trolley(b, P(px, pz), rng.randf_range(0, TAU))
+			6:
+				Props.iv_stand(b, P(px, pz))
+		if rng.randf() < 0.5:
+			Props.papers(b, P(px, pz), rng, 3)
+	# something on the floor near the door
+	Props.papers(b, P((x0 + x1) * 0.5, _wall_z() + (1.0 if side == "north" else -1.0)), rng, 2)
 
 func _x0() -> float: return r.position.x
 func _x1() -> float: return r.position.x + r.size.x

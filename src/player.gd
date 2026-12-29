@@ -41,6 +41,7 @@ var _interact_target: Node = null
 var _ray: RayCast3D
 var _cam_off_fp := Vector3(0, EYE_H, 0)
 var _cam_off_tp := Vector3(0.62, 1.5, 0)
+var _cam_dist := 2.8
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _arm_l: Node3D
@@ -85,25 +86,27 @@ func _build_body() -> void:
 	# torso and hips
 	_mesh_capsule(body, Vector3(0, 1.16, 0), 0.2, 0.62, "jacket")
 	_mesh_box(body, Vector3(0, 0.86, 0), Vector3(0.36, 0.24, 0.24), "denim")
-	_mesh_box(body, Vector3(0, 1.34, 0), Vector3(0.5, 0.12, 0.26), "jacket")
+	_mesh_box(body, Vector3(0, 1.34, 0), Vector3(0.42, 0.12, 0.24), "jacket")
 	# neck and head
 	_mesh_box(body, Vector3(0, 1.42, 0), Vector3(0.1, 0.1, 0.1), "skin")
-	_mesh_sphere(body, Vector3(0, 1.56, 0.01), 0.12, "skin")
-	_mesh_sphere(body, Vector3(0, 1.6, -0.03), 0.125, "hair")
+	_mesh_sphere(body, Vector3(0, 1.55, 0.015), 0.105, "skin")
+	_mesh_sphere(body, Vector3(0, 1.585, -0.025), 0.112, "hair")
 	# backpack
 	_mesh_box(body, Vector3(0, 1.18, 0.19), Vector3(0.32, 0.42, 0.16), "wood")
 	_mesh_box(body, Vector3(0, 1.3, 0.12), Vector3(0.34, 0.06, 0.1), "boot")
 	# limbs on pivots so they swing from the joint
 	_leg_l = _limb(body, Vector3(-0.1, 0.82, 0), 0.085, 0.78, "denim")
 	_leg_r = _limb(body, Vector3(0.1, 0.82, 0), 0.085, 0.78, "denim")
-	_arm_l = _limb(body, Vector3(-0.28, 1.36, 0), 0.06, 0.58, "jacket")
-	_arm_r = _limb(body, Vector3(0.28, 1.36, 0), 0.06, 0.58, "jacket")
+	_arm_l = _limb(body, Vector3(-0.25, 1.36, 0), 0.06, 0.58, "jacket")
+	_arm_r = _limb(body, Vector3(0.25, 1.36, 0), 0.06, 0.58, "jacket")
 	_mesh_box(_arm_r, Vector3(0, -0.6, 0.02), Vector3(0.09, 0.1, 0.09), "skin")
 	_mesh_box(_leg_l, Vector3(0, -0.82, 0.03), Vector3(0.12, 0.1, 0.24), "boot")
 	_mesh_box(_leg_r, Vector3(0, -0.82, 0.03), Vector3(0.12, 0.1, 0.24), "boot")
 	_torch_hand = Node3D.new()
 	_torch_hand.position = Vector3(0, -0.62, 0.0)
 	_arm_r.add_child(_torch_hand)
+	_mesh_box(_torch_hand, Vector3(0, 0, -0.09), Vector3(0.06, 0.06, 0.2), "boot")
+	_mesh_box(_torch_hand, Vector3(0, 0, -0.21), Vector3(0.075, 0.075, 0.05), "wood")
 
 func _limb(parent: Node3D, pos: Vector3, radius: float, length: float, mat: String) -> Node3D:
 	var pivot := Node3D.new()
@@ -164,14 +167,15 @@ func _build_camera() -> void:
 	arm = SpringArm3D.new()
 	arm.spring_length = 2.6
 	arm.collision_mask = 1
-	arm.margin = 0.25
-	arm.position = Vector3(0.82, 0.12, 0)
+	arm.margin = 0.3
+	arm.position = Vector3(0.55, 0.16, 0)
+	arm.add_excluded_object(get_rid())
 	cam_pivot.add_child(arm)
 	cam = Camera3D.new()
 	cam.fov = 74.0
 	cam.near = 0.05
 	cam.far = 45.0
-	arm.add_child(cam)
+	cam_pivot.add_child(cam)
 	cam.current = true
 	fill = OmniLight3D.new()
 	fill.light_color = Color(0.55, 0.68, 0.9)
@@ -184,9 +188,9 @@ func _build_camera() -> void:
 func _build_torch() -> void:
 	torch = SpotLight3D.new()
 	torch.light_color = Color(1.0, 0.93, 0.84)
-	torch.light_energy = 9.0
+	torch.light_energy = 6.8
 	torch.spot_range = 26.0
-	torch.spot_angle = 30.0
+	torch.spot_angle = 27.0
 	torch.spot_angle_attenuation = 1.25
 	torch.spot_attenuation = 1.0
 	torch.shadow_enabled = true
@@ -199,7 +203,7 @@ func _build_torch() -> void:
 	_torch_hand.add_child(torch)
 	wide = SpotLight3D.new()
 	wide.light_color = Color(0.9, 0.93, 1.0)
-	wide.light_energy = 1.2
+	wide.light_energy = 0.9
 	wide.spot_range = 14.0
 	wide.spot_angle = 52.0
 	wide.spot_attenuation = 1.4
@@ -208,8 +212,8 @@ func _build_torch() -> void:
 	_torch_hand.add_child(wide)
 	spill = OmniLight3D.new()
 	spill.light_color = Color(1.0, 0.85, 0.65)
-	spill.light_energy = 0.75
-	spill.omni_range = 4.5
+	spill.light_energy = 0.4
+	spill.omni_range = 3.2
 	spill.omni_attenuation = 1.4
 	spill.position = Vector3(0, 0, -0.4)
 	_torch_hand.add_child(spill)
@@ -218,8 +222,8 @@ func set_view(tp: bool) -> void:
 	third_person = tp
 	body.visible = tp
 	if tp:
-		cam_pivot.position = Vector3(0, 1.5, 0)
-		arm.spring_length = 3.1
+		cam_pivot.position = Vector3(0, 1.52, 0)
+		arm.spring_length = 2.8
 		cam.position = Vector3(0, 0, 0)
 	else:
 		cam_pivot.position = Vector3(0, EYE_H, 0)
@@ -229,7 +233,42 @@ func set_view(tp: bool) -> void:
 
 func _apply_cam_offset() -> void:
 	if third_person:
-		arm.position = Vector3(0.82, 0.12, 0)
+		arm.position = Vector3(0.55, 0.16, 0)
+
+# keeps the over-shoulder framing readable in tight rooms: if the spring arm is
+# squeezed against a wall we fade the body out instead of shoving the camera
+# into the back of his head.
+func _update_cam_fade() -> void:
+	if body == null:
+		return
+	if not third_person:
+		body.visible = false
+		return
+	body.visible = _cam_dist > 1.0
+
+func _process(delta: float) -> void:
+	if cam == null or cam_pivot == null:
+		return
+	if not third_person:
+		_cam_dist = 0.0
+		cam.position = Vector3(0, 0, 0)
+		cam.rotation = Vector3.ZERO
+		return
+	var xf: Transform3D = cam_pivot.global_transform
+	var origin: Vector3 = xf.origin + xf.basis * Vector3(0.5, 0.14, 0.0)
+	var back: Vector3 = xf.basis.z.normalized()
+	var want := 2.8
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(origin, origin + back * want, 1)
+	q.exclude = [get_rid()]
+	var hit := space.intersect_ray(q)
+	var d := want
+	if not hit.is_empty():
+		d = clampf(origin.distance_to(hit.position) - 0.28, 0.25, want)
+	_cam_dist = d
+	cam.global_position = origin + back * d
+	cam.global_rotation = cam_pivot.global_rotation
+	body.visible = d > 1.0
 
 func look_input(rel: Vector2) -> void:
 	if frozen:
@@ -250,6 +289,7 @@ func _physics_process(delta: float) -> void:
 	if frozen:
 		velocity = Vector3.ZERO
 		move_and_slide()
+		_update_cam_fade()
 		return
 	var input := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -348,7 +388,7 @@ func _update_torch(delta: float) -> void:
 	var flick := 1.0
 	if battery < 0.25:
 		flick = 0.55 + 0.45 * absf(sin(_flicker_t * 9.3)) * (0.5 + 0.5 * sin(_flicker_t * 2.1))
-	torch.light_energy = 9.0 * (0.35 + 0.65 * weak) * flick
+	torch.light_energy = 6.8 * (0.35 + 0.65 * weak) * flick
 	torch.light_color = Color(1.0, 0.93, 0.84).lerp(Color(0.9, 0.7, 0.4), 1.0 - weak)
 	# aim the beam where the camera looks, but keep the light in the hand
 	if third_person:

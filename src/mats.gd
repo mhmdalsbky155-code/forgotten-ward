@@ -24,7 +24,7 @@ const TILE := {
 }
 
 const BASE := {
-	"floor_tile": ["large_grey_tiles", Color(0.66, 0.68, 0.64)],
+	"floor_tile": ["large_grey_tiles", Color(0.78, 0.8, 0.75)],
 	"floor_lino": ["old_linoleum_flooring_01", Color(0.5, 0.56, 0.56)],
 	"floor_concrete": ["concrete_floor_worn_001", Color(0.58, 0.62, 0.62)],
 	"floor_carpet": ["dirty_carpet", Color(0.4, 0.36, 0.32)],
