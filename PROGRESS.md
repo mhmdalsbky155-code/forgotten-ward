@@ -56,3 +56,12 @@ Verified in the cloud browser: crossOriginIsolated true, loader hidden, canvas r
 4. No creature yet (stub), no co-op/chat mechanic, no CCTV tablet, no intercom station on floor 4 (dial puzzle data exists in Panels but no station placed).
 5. pck is 18.6MB - check texture import (lossless) and audio sizes.
 6. HTML patch is manual; make tools/patch_html.py.
+
+## Pass 7 - creature rebuild + camera fix follow-up
+- Third-person camera is now a manual raycast rig (SpringArm collapsed into the head in tight rooms). Body fades below 1.7 m.
+- Flashlight is a real object in his hand; torch core dimmed (6.8), softer spill.
+- Creature rebuilt: hunched, head tipped, gown to the floor, blood as drips not slabs, long arms, wet hair, bare feet, no eyes.
+- Creature steering: 9-way ray fan so she follows corridors instead of grinding walls; footsteps play as she walks.
+- Papers and debris cluster instead of scattering; ambient lifted 0.2 to 0.26 for floor legibility.
+- Debug flags: --creaturestill, --hercam=N (inspection camera).
+- Self-test 45/45 stations, 36/36 doors, 12/12 puzzles.
