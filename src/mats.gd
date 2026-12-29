@@ -83,7 +83,18 @@ static func _std(base: String, tint: Color) -> StandardMaterial3D:
 
 static func _plain(key: String) -> Material:
 	if BASE.has(key):
-		return _std(BASE[key][0], BASE[key][1])
+		var m0 := _std(BASE[key][0], BASE[key][1])
+		if key.begins_with("floor"):
+			# the floors read as a black void under the torch: worn hospital
+			# flooring is polished enough to throw the beam back at you
+			m0.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m0.roughness = 0.55
+			m0.metallic = 0.05
+			m0.albedo_color = Color(
+				minf(m0.albedo_color.r * 1.35, 1.0),
+				minf(m0.albedo_color.g * 1.35, 1.0),
+				minf(m0.albedo_color.b * 1.35, 1.0))
+		return m0
 	match key:
 		"rubber":
 			var m := StandardMaterial3D.new()
