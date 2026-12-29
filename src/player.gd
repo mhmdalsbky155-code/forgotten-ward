@@ -54,6 +54,8 @@ var _anim: AnimationPlayer
 var _walk_clip := ""
 var _run_clip := ""
 var _bone_att: BoneAttachment3D
+var _body_model: Node3D = null
+var _idle_t := 0.0
 var _step_player: AudioStreamPlayer3D
 var _surfaces := ["floor_tile", "floor_lino", "floor_concrete", "floor_carpet", "wood"]
 
@@ -161,6 +163,7 @@ func _build_model_body() -> void:
 			att.add_child(_torch_hand)
 			_torch_hand.position = Vector3(0, -0.05, 0)
 			_torch_hand.rotation = Vector3.ZERO
+	_body_model = inst
 	var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
 	if ap != null:
 		_anim = ap
@@ -173,7 +176,7 @@ func _build_model_body() -> void:
 		if _walk_clip != "":
 			# no idle clip in this rig: hold the walk at a natural stance
 			ap.play(_walk_clip)
-			ap.seek(0.45, true)
+			ap.seek(0.9, true)
 			ap.pause()
 
 func _hide_meshes(n: Node) -> void:
@@ -205,7 +208,20 @@ func _update_body_anim() -> void:
 	if sp < 0.2:
 		if _anim.is_playing():
 			_anim.pause()
+		# breathing on a frozen walk pose: he shifts his weight and his chest
+		# lifts, so standing still is not a photograph
+		_idle_t += get_physics_process_delta_time()
+		if _body_model != null:
+			var br := sin(_idle_t * 1.15)
+			var sh := sin(_idle_t * 0.43)
+			_body_model.rotation.x = br * 0.011
+			_body_model.rotation.z = sh * 0.009
+			_body_model.position.y = br * 0.006
 		return
+	if _body_model != null:
+		_body_model.rotation.x = 0.0
+		_body_model.rotation.z = 0.0
+		_body_model.position.y = 0.0
 	var clip := _run_clip if sp > 3.4 else _walk_clip
 	if clip == "":
 		return
