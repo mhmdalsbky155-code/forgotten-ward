@@ -51,8 +51,8 @@ func build() -> void:
 	var state: String = spec.get("light", "warm")
 	if state != "off":
 		Props.ceiling_light(b, P(cx, cz, CEIL), 0.0, state)
-		w.light(P(cx, cz, CEIL - 0.2), float(spec.get("light_energy", 0.75)),
-			Color(1.0, 0.86, 0.62) if state == "warm" else Color(0.75, 0.88, 1.0), 9.0, bool(spec.get("flicker", false)))
+		w.light(P(cx, cz, CEIL - 0.25), float(spec.get("light_energy", 0.75)) * 2.8,
+			Color(1.0, 0.86, 0.62) if state == "warm" else Color(0.75, 0.88, 1.0), 13.0, bool(spec.get("flicker", false)))
 	else:
 		Props.ceiling_light(b, P(cx, cz, CEIL), 0.0, "dead")
 	Props.flush_pending(node)

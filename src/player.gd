@@ -18,6 +18,7 @@ var arm: SpringArm3D
 var torch: SpotLight3D
 var spill: OmniLight3D
 var fill: OmniLight3D
+var wide: SpotLight3D
 var body: Node3D
 var eye_point: Node3D
 
@@ -150,7 +151,7 @@ func _build_camera() -> void:
 func _build_torch() -> void:
 	torch = SpotLight3D.new()
 	torch.light_color = Color(1.0, 0.93, 0.84)
-	torch.light_energy = 15.0
+	torch.light_energy = 9.0
 	torch.spot_range = 26.0
 	torch.spot_angle = 30.0
 	torch.spot_angle_attenuation = 1.25
@@ -163,6 +164,15 @@ func _build_torch() -> void:
 		torch.light_projector = cookie
 	torch.position = Vector3(0, 0, 0)
 	_torch_hand.add_child(torch)
+	wide = SpotLight3D.new()
+	wide.light_color = Color(0.9, 0.93, 1.0)
+	wide.light_energy = 2.2
+	wide.spot_range = 14.0
+	wide.spot_angle = 58.0
+	wide.spot_attenuation = 1.4
+	wide.shadow_enabled = false
+	wide.position = Vector3(0, 0, 0)
+	_torch_hand.add_child(wide)
 	spill = OmniLight3D.new()
 	spill.light_color = Color(1.0, 0.85, 0.65)
 	spill.light_energy = 0.75
@@ -305,7 +315,7 @@ func _update_torch(delta: float) -> void:
 	var flick := 1.0
 	if battery < 0.25:
 		flick = 0.55 + 0.45 * absf(sin(_flicker_t * 9.3)) * (0.5 + 0.5 * sin(_flicker_t * 2.1))
-	torch.light_energy = 15.0 * (0.35 + 0.65 * weak) * flick
+	torch.light_energy = 9.0 * (0.35 + 0.65 * weak) * flick
 	torch.light_color = Color(1.0, 0.93, 0.84).lerp(Color(0.9, 0.7, 0.4), 1.0 - weak)
 	# aim the beam where the camera looks, but keep the light in the hand
 	if third_person:
