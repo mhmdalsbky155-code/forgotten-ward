@@ -53,6 +53,7 @@ func build() -> void:
 		"sealed": _sealed()
 		_: _store()
 	_clutter()
+	_wall_detail()
 	# one working fixture per room (the lesson: rooms read as beacons)
 	var cx := r.position.x + r.size.x * 0.5
 	var cz := r.position.y + r.size.y * 0.45
@@ -494,3 +495,34 @@ func _sealed() -> void:
 	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.3), 0.4, Color(0.8, 0.7, 1.0), 6.0, true)
 	w.station(PA((x0 + x1) * 0.5, zc, 1.0), Vector3(1.2, 0.6, 1.0), "The altar", "ritual",
 		{"title": "THE SEALED ROOM"}, {"id": "altar", "once": false})
+
+# The wall above the dado used to read as one flat painted plane. Give it the
+# things a real ward wall carries: a conduit run, plates and sockets at hand
+# height, grime where water ran down, and a vent.
+func _wall_detail() -> void:
+	var x0 := _x0()
+	var x1 := _x1()
+	var z0 := _z0()
+	var z1 := _z1()
+	var back_z := z1 - 0.1 if side == "north" else z0 + 0.1
+	var back_rot := PI if side == "north" else 0.0
+	var face := -0.1 if side == "north" else 0.1
+	# conduit run high on the back wall
+	Props.pipes(b, x0 + 0.45, back_z + face * 0.35, x1 - 0.45, back_z + face * 0.35, 2.62, 0.032)
+	# grime running down from the ceiling line
+	for i in 1 + rng.randi_range(0, 2):
+		var gx := rng.randf_range(x0 + 0.8, x1 - 0.8)
+		var gh := rng.randf_range(1.9, 2.7)
+		Props.decal_quad(b, P(gx, back_z + face * 0.06, gh), back_rot,
+			"res://textures/posters/grime.png", rng.randf_range(1.1, 2.0))
+	# plates and sockets at hand height
+	for i in 1 + rng.randi_range(0, 2):
+		var px := rng.randf_range(x0 + 0.7, x1 - 0.7)
+		b.box("paint_white", P(px, back_z + face * 0.05, 1.34), Vector3(0.09, 0.13, 0.03), back_rot)
+		b.box("dark", P(px, back_z + face * 0.05, 1.34), Vector3(0.05, 0.02, 0.01), back_rot)
+	# extract vent, high on a side wall
+	if rng.randf() < 0.6:
+		var vz := rng.randf_range(z0 + 1.2, z1 - 1.2)
+		b.box("metal", P(x1 - 0.1, vz, 2.75), Vector3(0.04, 0.34, 0.5), 0.0)
+		for i in 4:
+			b.box("dark", P(x1 - 0.13, vz, 2.62 + i * 0.08), Vector3(0.02, 0.03, 0.44), 0.0)
