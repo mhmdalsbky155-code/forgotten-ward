@@ -1,0 +1,351 @@
+class_name Player
+extends CharacterBody3D
+
+# Player controller: first and third person, torch, footsteps, interaction.
+
+const WALK := 2.3
+const RUN := 4.1
+const CROUCH_SPEED := 1.1
+const ACCEL := 12.0
+const JUMP_V := 4.4
+const EYE_H := 1.62
+const CROUCH_H := 0.95
+
+var main: Node = null
+var cam_pivot: Node3D
+var cam: Camera3D
+var arm: SpringArm3D
+var torch: SpotLight3D
+var spill: OmniLight3D
+var fill: OmniLight3D
+var body: Node3D
+var eye_point: Node3D
+
+var third_person := true
+var crouching := false
+var sprinting := false
+var torch_on := true
+var battery := 1.0
+var touch_move := Vector2.ZERO
+var touch_look := Vector2.ZERO
+var sens := 1.0
+var invert_y := false
+var frozen := false
+
+var _bob := 0.0
+var _step_dist := 0.0
+var _walk_phase := 0.0
+var _flicker_t := 0.0
+var _interact_target: Node = null
+var _ray: RayCast3D
+var _cam_off_fp := Vector3(0, EYE_H, 0)
+var _cam_off_tp := Vector3(0.62, 1.5, 0)
+var _leg_l: MeshInstance3D
+var _leg_r: MeshInstance3D
+var _arm_l: MeshInstance3D
+var _arm_r: MeshInstance3D
+var _torch_hand: Node3D
+var _step_player: AudioStreamPlayer3D
+var _surfaces := ["floor_tile", "floor_lino", "floor_concrete", "floor_carpet", "wood"]
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.4
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.7
+	cs.shape = cap
+	cs.position = Vector3(0, 0.85, 0)
+	add_child(cs)
+	_build_body()
+	_build_camera()
+	_build_torch()
+	_ray = RayCast3D.new()
+	_ray.target_position = Vector3(0, 0, -2.6)
+	_ray.collision_mask = 1 | 4
+	_ray.collide_with_areas = true
+	_ray.collide_with_bodies = true
+	_ray.enabled = true
+	_ray.position = Vector3(0, EYE_H, 0)
+	add_child(_ray)
+	_step_player = AudioStreamPlayer3D.new()
+	_step_player.unit_size = 3.0
+	_step_player.max_distance = 18.0
+	add_child(_step_player)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _build_body() -> void:
+	body = Node3D.new()
+	body.name = "Body"
+	add_child(body)
+	# torso
+	_mesh_box(body, Vector3(0, 1.15, 0), Vector3(0.46, 0.62, 0.28), "jacket")
+	# hips
+	_mesh_box(body, Vector3(0, 0.82, 0), Vector3(0.4, 0.2, 0.26), "denim")
+	# head + neck
+	_mesh_sphere(body, Vector3(0, 1.55, 0.02), 0.115, "skin")
+	_mesh_sphere(body, Vector3(0, 1.6, -0.03), 0.12, "hair")
+	_mesh_box(body, Vector3(0, 1.42, 0), Vector3(0.1, 0.1, 0.1), "skin")
+	_mesh_box(body, Vector3(0, 1.38, 0), Vector3(0.48, 0.1, 0.3), "jacket")
+	# backpack
+	_mesh_box(body, Vector3(0, 1.2, 0.19), Vector3(0.34, 0.44, 0.16), "wood")
+	_leg_l = _mesh_box(body, Vector3(-0.11, 0.42, 0), Vector3(0.16, 0.72, 0.18), "denim")
+	_leg_r = _mesh_box(body, Vector3(0.11, 0.42, 0), Vector3(0.16, 0.72, 0.18), "denim")
+	_arm_l = _mesh_box(body, Vector3(-0.29, 1.16, 0), Vector3(0.12, 0.56, 0.14), "jacket")
+	_arm_r = _mesh_box(body, Vector3(0.29, 1.16, 0), Vector3(0.12, 0.56, 0.14), "jacket")
+	_torch_hand = Node3D.new()
+	_torch_hand.position = Vector3(0.29, 0.95, -0.18)
+	body.add_child(_torch_hand)
+
+func _mesh_box(parent: Node3D, pos: Vector3, size: Vector3, mat: String) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = b
+	mi.material_override = Mats.get_mat(mat)
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+func _mesh_sphere(parent: Node3D, pos: Vector3, rad: float, mat: String) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = rad
+	sm.height = rad * 2.0
+	sm.radial_segments = 12
+	sm.rings = 8
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm
+	mi.material_override = Mats.get_mat(mat)
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+func _build_camera() -> void:
+	cam_pivot = Node3D.new()
+	cam_pivot.position = Vector3(0, EYE_H, 0)
+	add_child(cam_pivot)
+	arm = SpringArm3D.new()
+	arm.spring_length = 2.6
+	arm.collision_mask = 1
+	arm.margin = 0.25
+	arm.position = Vector3(0.82, 0.12, 0)
+	cam_pivot.add_child(arm)
+	cam = Camera3D.new()
+	cam.fov = 74.0
+	cam.near = 0.05
+	cam.far = 45.0
+	arm.add_child(cam)
+	cam.current = true
+	fill = OmniLight3D.new()
+	fill.light_color = Color(0.55, 0.68, 0.9)
+	fill.light_energy = 0.9
+	fill.omni_range = 4.0
+	fill.omni_attenuation = 1.6
+	fill.position = Vector3(0.4, 0.3, 0.6)
+	cam_pivot.add_child(fill)
+
+func _build_torch() -> void:
+	torch = SpotLight3D.new()
+	torch.light_color = Color(1.0, 0.93, 0.84)
+	torch.light_energy = 15.0
+	torch.spot_range = 26.0
+	torch.spot_angle = 30.0
+	torch.spot_angle_attenuation = 1.25
+	torch.spot_attenuation = 1.0
+	torch.shadow_enabled = true
+	torch.shadow_bias = 0.03
+	torch.shadow_normal_bias = 1.4
+	var cookie = load("res://textures/ui/torch_cookie.png")
+	if cookie != null:
+		torch.light_projector = cookie
+	torch.position = Vector3(0, 0, 0)
+	_torch_hand.add_child(torch)
+	spill = OmniLight3D.new()
+	spill.light_color = Color(1.0, 0.85, 0.65)
+	spill.light_energy = 0.75
+	spill.omni_range = 4.5
+	spill.omni_attenuation = 1.4
+	spill.position = Vector3(0, 0, -0.4)
+	_torch_hand.add_child(spill)
+
+func set_view(tp: bool) -> void:
+	third_person = tp
+	body.visible = tp
+	if tp:
+		cam_pivot.position = Vector3(0, 1.5, 0)
+		arm.spring_length = 3.1
+		cam.position = Vector3(0, 0, 0)
+	else:
+		cam_pivot.position = Vector3(0, EYE_H, 0)
+		arm.spring_length = 0.0
+		cam.position = Vector3(0, 0, 0)
+	_apply_cam_offset()
+
+func _apply_cam_offset() -> void:
+	if third_person:
+		arm.position = Vector3(0.82, 0.12, 0)
+
+func look_input(rel: Vector2) -> void:
+	if frozen:
+		return
+	var s := sens * 0.0032
+	rotate_y(-rel.x * s)
+	var pitch: float = cam_pivot.rotation.x - rel.y * s * (-1.0 if invert_y else 1.0)
+	pitch = clampf(pitch, deg_to_rad(-78.0), deg_to_rad(78.0))
+	cam_pivot.rotation.x = pitch
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		look_input(event.relative)
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _physics_process(delta: float) -> void:
+	if frozen:
+		velocity = Vector3.ZERO
+		move_and_slide()
+		return
+	var input := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		input.y -= 1
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		input.y += 1
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		input.x -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		input.x += 1
+	input += touch_move
+	if input.length() > 1.0:
+		input = input.normalized()
+	crouching = Input.is_key_pressed(KEY_CTRL) or crouching
+	sprinting = (Input.is_key_pressed(KEY_SHIFT)) and not crouching
+	var speed := WALK
+	if sprinting:
+		speed = RUN
+	if crouching:
+		speed = CROUCH_SPEED
+	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
+	if dir.length_squared() > 0.001:
+		velocity.x = lerpf(velocity.x, dir.x * speed, ACCEL * delta)
+		velocity.z = lerpf(velocity.z, dir.z * speed, ACCEL * delta)
+	else:
+		velocity.x = lerpf(velocity.x, 0.0, 18.0 * delta)
+		velocity.z = lerpf(velocity.z, 0.0, 18.0 * delta)
+	if not is_on_floor():
+		velocity.y -= 18.0 * delta
+	elif Input.is_key_pressed(KEY_SPACE):
+		velocity.y = JUMP_V
+		Audio.play_3d(self, global_position, "jump", -8.0)
+	move_and_slide()
+	_update_steps(delta, input.length(), speed)
+	_update_bob(delta)
+	_update_torch(delta)
+	_update_interaction()
+
+func _update_steps(delta: float, move_amt: float, speed: float) -> void:
+	if move_amt < 0.1 or not is_on_floor():
+		return
+	_step_dist += velocity.length() * delta
+	var stride := 0.85 if speed < 1.6 else (1.25 if speed < 3.0 else 1.55)
+	if _step_dist > stride:
+		_step_dist = 0.0
+		_play_step()
+
+func surface_under() -> String:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position + Vector3(0, -0.4, 0))
+	q.collision_mask = 1
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return "floor_tile"
+	var col = hit.collider
+	if col != null and col.has_meta("surface"):
+		return str(col.get_meta("surface"))
+	return "floor_tile"
+
+func _play_step() -> void:
+	var surf := surface_under()
+	var name := "step_" + surf
+	Audio.play_3d(_step_player, global_position, name, -14.0)
+	Audio.play_3d(_step_player, global_position, "step_cloth", -22.0)
+
+func _update_bob(delta: float) -> void:
+	var moving := velocity.length() > 0.4 and is_on_floor()
+	if moving:
+		_walk_phase += delta * (7.0 if sprinting else 5.0)
+		_bob = sin(_walk_phase) * (0.035 if not crouching else 0.018)
+	else:
+		_bob = lerpf(_bob, 0.0, delta * 6.0)
+		_walk_phase = lerpf(_walk_phase, 0.0, delta * 2.0)
+	if not third_person:
+		cam_pivot.position.y = EYE_H + _bob + (-0.55 if crouching else 0.0)
+		cam_pivot.rotation.z = sin(_walk_phase * 0.5) * 0.012
+	else:
+		cam_pivot.position.y = 1.45 + _bob * 0.6 + (-0.5 if crouching else 0.0)
+	# limb swing
+	if _leg_l != null:
+		var sw := sin(_walk_phase) * (0.6 if moving else 0.0)
+		_leg_l.rotation.x = sw
+		_leg_r.rotation.x = -sw
+		_arm_l.rotation.x = -sw * 0.6
+		_arm_r.rotation.x = sw * 0.3
+
+func _update_torch(delta: float) -> void:
+	if torch == null:
+		return
+	torch.visible = torch_on
+	if not torch_on:
+		return
+	_flicker_t += delta
+	battery = maxf(0.0, battery - delta * 0.0016)
+	var weak := clampf(battery * 3.0, 0.0, 1.0)
+	var flick := 1.0
+	if battery < 0.25:
+		flick = 0.55 + 0.45 * absf(sin(_flicker_t * 9.3)) * (0.5 + 0.5 * sin(_flicker_t * 2.1))
+	torch.light_energy = 15.0 * (0.35 + 0.65 * weak) * flick
+	torch.light_color = Color(1.0, 0.93, 0.84).lerp(Color(0.9, 0.7, 0.4), 1.0 - weak)
+	# aim the beam where the camera looks, but keep the light in the hand
+	if third_person:
+		torch.global_rotation = cam_pivot.global_rotation + Vector3(sin(_flicker_t * 0.9) * 0.012, 0, sin(_flicker_t * 0.6) * 0.01)
+	else:
+		torch.rotation.x = sin(_flicker_t * 0.9) * 0.012
+		torch.rotation.z = sin(_flicker_t * 0.6) * 0.01
+
+func toggle_torch() -> void:
+	torch_on = not torch_on
+	Audio.play_3d(self, global_position, "torch_click", -6.0)
+
+func add_battery(amount: float) -> void:
+	battery = clampf(battery + amount, 0.0, 1.0)
+
+func _update_interaction() -> void:
+	if _ray == null:
+		return
+	_ray.force_raycast_update()
+	var target: Node = null
+	if _ray.is_colliding():
+		var c = _ray.get_collider()
+		if c != null and c.has_method("get_prompt"):
+			target = c
+	_interact_target = target
+	if main != null:
+		if target != null:
+			main.show_prompt(target.get_prompt())
+		else:
+			main.show_prompt("")
+
+func try_interact() -> bool:
+	if _interact_target == null:
+		return false
+	if _interact_target.has_method("interact"):
+		_interact_target.interact(self)
+		return true
+	return false
+
+func teleport(pos: Vector3, yaw: float) -> void:
+	global_position = pos
+	rotation.y = yaw
+	velocity = Vector3.ZERO
