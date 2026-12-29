@@ -6,6 +6,7 @@ extends CharacterBody3D
 const WALK := 2.3
 const RUN := 4.1
 const CROUCH_SPEED := 1.1
+const USE_MODEL_BODY := false
 const ACCEL := 12.0
 const JUMP_V := 4.4
 const EYE_H := 1.62
@@ -48,6 +49,10 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 var _torch_hand: Node3D
 var _beam: MeshInstance3D
+var _model: Node3D
+var _anim: AnimationPlayer
+var _walk_clip := ""
+var _run_clip := ""
 var _step_player: AudioStreamPlayer3D
 var _surfaces := ["floor_tile", "floor_lino", "floor_concrete", "floor_carpet", "wood"]
 
@@ -103,11 +108,94 @@ func _build_body() -> void:
 	_mesh_box(_arm_r, Vector3(0, -0.6, 0.02), Vector3(0.09, 0.1, 0.09), "skin")
 	_mesh_box(_leg_l, Vector3(0, -0.82, 0.03), Vector3(0.12, 0.1, 0.24), "boot")
 	_mesh_box(_leg_r, Vector3(0, -0.82, 0.03), Vector3(0.12, 0.1, 0.24), "boot")
+	# NOTE: the rigged Grab3D body is downloaded (models/man_rigged.glb) but the
+	# hand/torch mount and the box-limb hiding are not finished, so it stays off
+	# until the next pass. Flip to true once the torch sits in his hand.
+	if USE_MODEL_BODY:
+		_build_model_body()
 	_torch_hand = Node3D.new()
 	_torch_hand.position = Vector3(0, -0.62, 0.0)
 	_arm_r.add_child(_torch_hand)
 	_mesh_box(_torch_hand, Vector3(0, 0, -0.09), Vector3(0.06, 0.06, 0.2), "boot")
 	_mesh_box(_torch_hand, Vector3(0, 0, -0.21), Vector3(0.075, 0.075, 0.05), "wood")
+
+# real rigged CC0 body (Grab3D casual man, walk + run clips) instead of boxes.
+# The primitive body stays in the tree as the torch mount and is made invisible.
+func _build_model_body() -> void:
+	var packed = load("res://models/man_rigged.glb")
+	if packed == null:
+		return
+	var inst: Node3D = packed.instantiate()
+	if inst == null:
+		return
+	add_child(inst)
+	_model = inst
+	var meshes: Array = []
+	_collect(inst, meshes)
+	if meshes.is_empty():
+		return
+	# hide the box body, keep its nodes so the torch still has a mount
+	for mi in body.get_children():
+		if mi is MeshInstance3D:
+			mi.visible = false
+	# scale from the skeleton and stand him on the floor
+	var sk: Skeleton3D = null
+	sk = _find_skel(inst)
+	var lo := 1e9
+	var hi := -1e9
+	if sk != null:
+		for b in sk.get_bone_count():
+			var y: float = sk.get_bone_global_rest(b).origin.y
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	if hi - lo > 0.2:
+		var sc: float = 1.8 / (hi - lo)
+		inst.scale = Vector3(sc, sc, sc)
+		inst.position.y = -lo * sc
+	var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
+	if ap != null:
+		_anim = ap
+		for nm in ap.get_animation_list():
+			var l := str(nm).to_lower()
+			if l.contains("run"):
+				_run_clip = str(nm)
+			elif l.contains("walk"):
+				_walk_clip = str(nm)
+		if _walk_clip != "":
+			ap.play(_walk_clip)
+			ap.pause()
+
+func _collect(n: Node, out: Array) -> void:
+	if n is MeshInstance3D and n.mesh != null:
+		out.append(n)
+	for c in n.get_children():
+		_collect(c, out)
+
+func _find_skel(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var r := _find_skel(c)
+		if r != null:
+			return r
+	return null
+
+func _update_body_anim() -> void:
+	if _anim == null:
+		return
+	var sp := Vector2(velocity.x, velocity.z).length()
+	if sp < 0.2:
+		if _anim.is_playing():
+			_anim.pause()
+		return
+	var clip := _run_clip if sp > 3.4 else _walk_clip
+	if clip == "":
+		return
+	if _anim.current_animation != clip:
+		_anim.play(clip, 0.2)
+	if not _anim.is_playing():
+		_anim.play(clip)
+	_anim.speed_scale = clampf(sp / (4.2 if sp > 3.4 else 2.4), 0.6, 1.6)
 
 func _limb(parent: Node3D, pos: Vector3, radius: float, length: float, mat: String) -> Node3D:
 	var pivot := Node3D.new()
@@ -274,6 +362,8 @@ func _build_torch() -> void:
 func set_view(tp: bool) -> void:
 	third_person = tp
 	body.visible = tp
+	if _model != null:
+		_model.visible = tp
 	if tp:
 		cam_pivot.position = Vector3(0, 1.52, 0)
 		arm.spring_length = 2.8
