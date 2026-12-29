@@ -16,7 +16,14 @@ var spec: Dictionary
 var rng: RandomNumberGenerator
 var b: Build
 
+# Positions inside a room are LOCAL to the floor node the room is built into
+# (world.gd puts each floor's node at y = floor * FLOOR_H). Using absolute y here
+# double-counted the floor height and pushed every room's furniture one floor up.
 func P(x: float, z: float, h: float = 0.0) -> Vector3:
+	return Vector3(x, h, z)
+
+# absolute position, for things parented to the world root (lights, stations)
+func PA(x: float, z: float, h: float = 0.0) -> Vector3:
 	return Vector3(x, y + h, z)
 
 func build() -> void:
@@ -52,7 +59,7 @@ func build() -> void:
 	var state: String = spec.get("light", "warm")
 	if state != "off":
 		Props.ceiling_light(b, P(cx, cz, CEIL), 0.0, state)
-		w.light(P(cx, cz, CEIL - 0.25), float(spec.get("light_energy", 0.75)) * 3.0,
+		w.light(PA(cx, cz, CEIL - 0.25), float(spec.get("light_energy", 0.75)) * 3.0,
 			Color(1.0, 0.86, 0.62) if state == "warm" else Color(0.75, 0.88, 1.0), 15.0, bool(spec.get("flicker", false)))
 	else:
 		Props.ceiling_light(b, P(cx, cz, CEIL), 0.0, "dead")
@@ -128,14 +135,14 @@ func _reception() -> void:
 	Props.poster(b, P(x0 + 0.4, zc - 0.2, 1.7), PI * 0.5, "res://textures/posters/p_health.jpg", 0.6, 0.85)
 	Props.poster(b, P((x0 + x1) * 0.5, _z1() - 0.1, 1.6), PI, "res://textures/posters/p_visiting.jpg", 0.55, 0.8)
 	Props.papers(b, P((x0 + x1) * 0.5, zc - 1.6), rng, 5)
-	w.light(P(x0 + 1.4, zc + 1.0, CEIL - 0.2), 0.5, Color(0.9, 0.95, 1.0), 7.0, true)
+	w.light(PA(x0 + 1.4, zc + 1.0, CEIL - 0.2), 0.5, Color(0.9, 0.95, 1.0), 7.0, true)
 	# duty slip with the ward code
-	w.station(P((x0 + x1) * 0.5 + 0.8, zc - 1.6, 0.85), Vector3(0.4, 0.2, 0.3), "Read the duty slip", "note",
+	w.station(PA((x0 + x1) * 0.5 + 0.8, zc - 1.6, 0.85), Vector3(0.4, 0.2, 0.3), "Read the duty slip", "note",
 		{"head": "DUTY SLIP", "date": "11 March 1994",
 		"body": "Sister on duty: F. NASSAR\nWard code changed this morning: 4173\n\nKeep the staff room locked. The girl in 44 got out again and stood in the corridor for an hour before anyone noticed."},
 		{"id": "duty_slip", "clue": "code_ward", "once": false})
 	# sealed ward note
-	w.station(P(x0 + 1.3, zc + 1.6, 1.1), Vector3(0.3, 0.2, 0.3), "Read the note", "note",
+	w.station(PA(x0 + 1.3, zc + 1.6, 1.1), Vector3(0.3, 0.2, 0.3), "Read the note", "note",
 		{"head": "SISTER'S NOTE", "date": "12 March 1994", "body": "Ward B is sealed as of tonight. Do not admit anyone past the double doors.\n\nThe girl in 44 still calls out at night. I have stopped answering. God forgive me, I have stopped answering."},
 		{"id": "note_sealed", "letter": "note_ward_sealed", "once": false})
 
@@ -156,8 +163,8 @@ func _waiting() -> void:
 	Props.poster(b, P(x0 + 0.12, (_z0() + _z1()) * 0.5, 1.7), PI * 0.5, "res://textures/posters/p_wash.jpg", 0.5, 0.72)
 	Props.decal_quad(b, P((x0 + x1) * 0.5 - 1.5, (_z0() + _z1()) * 0.5, 0.02), 0.0, "res://textures/posters/blood_a.png", 1.6)
 	Props.decal_quad(b, P((x0 + x1) * 0.5 + 2.0, (_z0() + _z1()) * 0.5 - 1.0, 0.02), 0.0, "res://textures/posters/puddle.png", 2.0)
-	w.light(P((x0 + x1) * 0.5, _z0() + 2.5, CEIL - 0.15), 0.55, Color(0.8, 0.9, 1.0), 9.0, true)
-	w.station(P(x0 + 1.0, _z0() + 2.6, 0.6), Vector3(0.4, 0.3, 0.4), "Read the letter", "note",
+	w.light(PA((x0 + x1) * 0.5, _z0() + 2.5, CEIL - 0.15), 0.55, Color(0.8, 0.9, 1.0), 9.0, true)
+	w.station(PA(x0 + 1.0, _z0() + 2.6, 0.6), Vector3(0.4, 0.3, 0.4), "Read the letter", "note",
 		{"head": "PATIENT 44", "date": "undated", "body": "They wrote a number on my wrist this morning. 44.\n\nI had a name before. I am sure I had a name."},
 		{"id": "letter1", "letter": "letter_1", "once": false})
 
@@ -171,9 +178,9 @@ func _triage() -> void:
 	Props.sink(b, P(x1 - 0.7, _z0() + 0.6), PI * 0.5)
 	Props.trolley(b, P(x0 + 1.4, zc + 1.4), 0.0)
 	Props.poster(b, P(x1 - 0.13, zc, 1.6), -PI * 0.5, "res://textures/posters/c_patient44.jpg", 0.5, 0.68)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.6, Color(0.95, 0.95, 1.0), 7.0, false)
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.6, Color(0.95, 0.95, 1.0), 7.0, false)
 	if spec.get("battery", true):
-		w.station(P(x0 + 1.4, zc + 0.5, 0.75), Vector3(0.3, 0.2, 0.3), "Take batteries", "item",
+		w.station(PA(x0 + 1.4, zc + 0.5, 0.75), Vector3(0.3, 0.2, 0.3), "Take batteries", "item",
 			{"item": "battery", "label": "Batteries"}, {"id": "batt_" + str(int(x0)), "item": "battery"})
 
 func _er() -> void:
@@ -187,8 +194,8 @@ func _er() -> void:
 	Props.trolley(b, P(x1 - 1.2, _z0() + 0.8), PI * 0.5)
 	Props.decal_quad(b, P((x0 + x1) * 0.5, zc + 0.4, 0.02), 0.0, "res://textures/posters/blood_b.png", 2.4)
 	Props.papers(b, P((x0 + x1) * 0.5, zc), rng, 8)
-	w.light(P(x0 + 2.0, zc - 1.0, CEIL - 0.15), 0.9, Color(0.95, 0.97, 1.0), 10.0, true)
-	w.station(P(x1 - 1.2, _z0() + 0.8, 0.9), Vector3(0.3, 0.2, 0.3), "Search the trolley", "item",
+	w.light(PA(x0 + 2.0, zc - 1.0, CEIL - 0.15), 0.9, Color(0.95, 0.97, 1.0), 10.0, true)
+	w.station(PA(x1 - 1.2, _z0() + 0.8, 0.9), Vector3(0.3, 0.2, 0.3), "Search the trolley", "item",
 		{"item": "battery"}, {"id": "batt_er", "item": "battery"})
 
 func _staff() -> void:
@@ -201,7 +208,7 @@ func _staff() -> void:
 	Props.chair(b, P((x0 + x1) * 0.5 + 0.8, zc - 0.7), PI)
 	Props.radiator(b, P(x1 - 0.3, zc), -PI * 0.5, 1.4)
 	Props.poster(b, P((x0 + x1) * 0.5, _z1() - 0.12, 1.6), PI, "res://textures/posters/p_quiet.jpg", 0.5, 0.7)
-	w.station(P((x0 + x1) * 0.5, zc, 0.78), Vector3(0.4, 0.15, 0.3), "Search the desk", "note",
+	w.station(PA((x0 + x1) * 0.5, zc, 0.78), Vector3(0.4, 0.15, 0.3), "Search the desk", "note",
 		{"head": "STAFF ROOM", "date": "1994", "body": "The ward key is on the hook by the door. Take it and lock up behind you.\n\nDo not go past the double doors on the first floor. Whatever is in there is not a patient any more, whatever the doctor writes."},
 		{"id": "staff_note", "item": "ward_key", "once": true, "message": "Ward key"})
 
@@ -215,8 +222,8 @@ func _cctv() -> void:
 		b.box("dark", P(x0 + 0.8 + (i % 3) * 0.9, _z1() - 1.1, 1.35 + (i / 3) * 0.55), Vector3(0.7, 0.45, 0.06))
 		b.box("lamp_cold", P(x0 + 0.8 + (i % 3) * 0.9, _z1() - 1.1, 1.32 + (i / 3) * 0.55), Vector3(0.6, 0.36, 0.02))
 	Props.cabinet(b, P(x0 + 0.7, _z0() + 0.6), 0.0, 0.8, 1.6, 0.45)
-	w.light(P((x0 + x1) * 0.5, _z1() - 1.2, 1.6), 0.35, Color(0.4, 0.8, 1.0), 5.0, false)
-	w.station(P((x0 + x1) * 0.5, _z1() - 1.4, 1.0), Vector3(2.0, 1.0, 0.4), "Watch the tape", "note",
+	w.light(PA((x0 + x1) * 0.5, _z1() - 1.2, 1.6), 0.35, Color(0.4, 0.8, 1.0), 5.0, false)
+	w.station(PA((x0 + x1) * 0.5, _z1() - 1.4, 1.0), Vector3(2.0, 1.0, 0.4), "Watch the tape", "note",
 		{"head": "SECURITY TAPE", "date": "14 March 1994, 03:04",
 		"body": "CAM 2 - EAST CORRIDOR.\n\nThe doctor walks past the camera at 03:10. He is carrying something the size of a doll, wrapped in a towel.\n\nHe does not come back.\n\nCAM 4 - COLD ROOM DOOR: the door is opened at 03:10 and closed at 03:11.\n\n(The tape runs on. At 03:41 something in the corridor moves that the camera does not show.)"},
 		{"id": "cctv_tv", "clue": "cctv", "once": false, "flag": "cctv_seen"})
@@ -234,8 +241,8 @@ func _ward() -> void:
 	Props.screen(b, P((x0 + x1) * 0.5, zc + 1.4), 0.0, 3)
 	Props.decal_quad(b, P((x0 + x1) * 0.5, zc - 0.2, 0.02), 0.0, "res://textures/posters/blood_smear.png", 2.0)
 	Props.papers(b, P((x0 + x1) * 0.5, zc + 0.6), rng, 6)
-	w.light(P((x0 + x1) * 0.5, zc + 1.0, CEIL - 0.2), 0.5, Color(0.95, 0.9, 0.8), 8.0, true)
-	w.station(P(x0 + 1.6, zc - 0.6, 0.95), Vector3(0.5, 0.4, 0.5), "Read the letter", "note",
+	w.light(PA((x0 + x1) * 0.5, zc + 1.0, CEIL - 0.2), 0.5, Color(0.95, 0.9, 0.8), 8.0, true)
+	w.station(PA(x0 + 1.6, zc - 0.6, 0.95), Vector3(0.5, 0.4, 0.5), "Read the letter", "note",
 		{"head": "NIGHT", "date": "1994", "body": "They tie my hands to the rail at night. The sister says it is for my own good.\n\nIt is not for my own good."},
 		{"id": "letter2_" + str(int(x0)), "letter": "letter_2", "once": false})
 
@@ -250,13 +257,13 @@ func _nurse() -> void:
 	for i in 3:
 		b.box("metal", P(x0 + 1.2 + i * 0.7, _z1() - 0.4, 0.9), Vector3(0.65, 0.5, 0.45))
 		b.box("chrome", P(x0 + 1.2 + i * 0.7, _z1() - 0.62, 1.05), Vector3(0.3, 0.04, 0.03))
-	w.light(P((x0 + x1) * 0.5, zc + 1.0, CEIL - 0.2), 0.7, Color(1.0, 0.88, 0.7), 8.0, false)
-	w.station(P(x0 + 1.9, _z1() - 0.7, 0.95), Vector3(2.2, 0.9, 0.5), "Open the drawers", "order",
+	w.light(PA((x0 + x1) * 0.5, zc + 1.0, CEIL - 0.2), 0.7, Color(1.0, 0.88, 0.7), 8.0, false)
+	w.station(PA(x0 + 1.9, _z1() - 0.7, 0.95), Vector3(2.2, 0.9, 0.5), "Open the drawers", "order",
 		{"title": "DRAWER ORDER", "prompt": "The trolley card says: 2, 3, 1.",
 		"items": ["Drawer 1 - bandages", "Drawer 2 - ampoules", "Drawer 3 - keys"],
 		"order": ["Drawer 2 - ampoules", "Drawer 3 - keys", "Drawer 1 - bandages"]},
 		{"id": "drawers", "item": "decon_key", "clue": "drawers", "once": true, "message": "Decontamination key"})
-	w.station(P((x0 + x1) * 0.5, zc + 1.0, 0.82), Vector3(0.5, 0.2, 0.3), "Read the chart", "note",
+	w.station(PA((x0 + x1) * 0.5, zc + 1.0, 0.82), Vector3(0.5, 0.2, 0.3), "Read the chart", "note",
 		{"head": "TROLLEY CARD", "date": "13 March 1994", "body": "Morning round order for Ward B:\n\n2 - ampoules\n3 - keys\n1 - bandages\n\nDo not deviate. The keys are needed before six."},
 		{"id": "trolley_card", "once": false})
 
@@ -270,8 +277,8 @@ func _med() -> void:
 			b.box("chrome", P(x0 + 0.9 + i * 1.6, _z1() - 0.5, 0.5 + k * 0.6), Vector3(1.3, 0.03, 0.35))
 	Props.trolley(b, P((x0 + x1) * 0.5, zc), 0.0)
 	Props.poster(b, P((x0 + x1) * 0.5, _z0() + 0.12, 1.6), 0.0, "res://textures/posters/p_quarantine.jpg", 0.5, 0.7)
-	w.light(P((x0 + x1) * 0.5, zc + 0.8, CEIL - 0.2), 0.55, Color(0.9, 1.0, 0.9), 7.0, true)
-	w.station(P((x0 + x1) * 0.5, _z1() - 0.7, 1.1), Vector3(2.6, 1.2, 0.5), "Sort the vials", "order",
+	w.light(PA((x0 + x1) * 0.5, zc + 0.8, CEIL - 0.2), 0.55, Color(0.9, 1.0, 0.9), 7.0, true)
+	w.station(PA((x0 + x1) * 0.5, _z1() - 0.7, 1.1), Vector3(2.6, 1.2, 0.5), "Sort the vials", "order",
 		{"title": "MEDICINE CABINET", "prompt": "The card reads: blue, amber, clear, red.",
 		"items": ["Amber vial", "Red vial", "Blue vial", "Clear vial"],
 		"order": ["Blue vial", "Amber vial", "Clear vial", "Red vial"]},
@@ -289,8 +296,8 @@ func _decon() -> void:
 	Props.gurney(b, P(x1 - 1.4, zc), PI * 0.5)
 	Props.sink(b, P(x0 + 0.7, _z1() - 0.6), PI)
 	Props.decal_quad(b, P((x0 + x1) * 0.5, zc, 0.03), 0.0, "res://textures/posters/puddle.png", 2.2)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.45, Color(0.75, 0.95, 0.9), 7.0, true)
-	w.station(P(x1 - 1.4, zc, 0.95), Vector3(0.6, 0.4, 0.6), "Take the wristband", "note",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.45, Color(0.75, 0.95, 0.9), 7.0, true)
+	w.station(PA(x1 - 1.4, zc, 0.95), Vector3(0.6, 0.4, 0.6), "Take the wristband", "note",
 		{"head": "WRISTBAND", "date": "",
 		"body": "A plastic band, cut through. On the outside, printed: 0044.\n\nOn the inside, in blue biro, in a small careful hand:\n\nMARIAM"},
 		{"id": "wristband", "letter": "letter_4", "clue": "name", "item": "wristband", "once": true, "message": "Wristband - MARIAM"})
@@ -305,7 +312,7 @@ func _laundry() -> void:
 	b.box("fabric", P((x0 + x1) * 0.5, zc, 0.35), Vector3(1.4, 0.7, 1.0))
 	Props.debris(b, P((x0 + x1) * 0.5, zc + 1.4), rng, 5)
 	Props.papers(b, P((x0 + x1) * 0.5, zc - 1.0), rng, 4)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.4, Color(0.9, 0.95, 1.0), 6.0, true)
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.4, Color(0.9, 0.95, 1.0), 6.0, true)
 
 func _store() -> void:
 	var x0 := _x0()
@@ -317,8 +324,8 @@ func _store() -> void:
 		for k in 2:
 			b.box("wood", P(x0 + 1.0 + i * 2.0, _z1() - 0.4, 0.75 + k * 0.7), Vector3(0.6, 0.4, 0.5))
 	Props.debris(b, P((x0 + x1) * 0.5, zc), rng, 8)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.3, Color(0.8, 0.85, 0.9), 6.0, true)
-	w.station(P(x0 + 1.0, _z1() - 0.6, 0.9), Vector3(0.5, 0.5, 0.6), "Search the shelf", "item",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.3, Color(0.8, 0.85, 0.9), 6.0, true)
+	w.station(PA(x0 + 1.0, _z1() - 0.6, 0.9), Vector3(0.5, 0.5, 0.6), "Search the shelf", "item",
 		{"item": "battery"}, {"id": "batt_store_" + str(int(x0)), "item": "battery"})
 
 # ---------------------------------------------------------------- floor 3
@@ -332,8 +339,8 @@ func _xray() -> void:
 		b.box("lamp_cold", P((x0 + x1) * 0.5 - 0.4 + i * 0.4, _z1() - 0.2, 1.7), Vector3(0.3, 0.7, 0.02))
 	Props.cabinet(b, P(x1 - 0.7, _z0() + 0.8), 0.0, 0.8, 1.6, 0.45)
 	Props.poster(b, P(x0 + 0.13, zc, 1.7), PI * 0.5, "res://textures/posters/p_xray.jpg", 0.5, 0.72)
-	w.light(P((x0 + x1) * 0.5, _z1() - 0.2, 1.75), 0.6, Color(0.6, 0.85, 1.0), 5.0, false)
-	w.station(P((x0 + x1) * 0.5, _z1() - 0.6, 1.4), Vector3(1.5, 1.0, 0.5), "Order the films", "order",
+	w.light(PA((x0 + x1) * 0.5, _z1() - 0.2, 1.75), 0.6, Color(0.6, 0.85, 1.0), 5.0, false)
+	w.station(PA((x0 + x1) * 0.5, _z1() - 0.6, 1.4), Vector3(1.5, 1.0, 0.5), "Order the films", "order",
 		{"title": "LIGHTBOX", "prompt": "Three films, no labels. Read the dates on the corner.",
 		"items": ["Film A - 1991", "Film B - 1988", "Film C - 1994"],
 		"order": ["Film B - 1988", "Film A - 1991", "Film C - 1994"]},
@@ -349,8 +356,8 @@ func _lab() -> void:
 	Props.cabinet(b, P(x0 + 0.7, _z1() - 0.5), 0.0, 0.9, 1.8, 0.5)
 	Props.sink(b, P(x1 - 0.7, _z1() - 0.5), PI)
 	Props.poster(b, P((x0 + x1) * 0.5, _z0() + 0.12, 1.6), 0.0, "res://textures/posters/p_health.jpg", 0.55, 0.8)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.15), 0.65, Color(0.9, 1.0, 0.95), 7.0, true)
-	w.station(P((x0 + x1) * 0.5, zc, 0.85), Vector3(0.8, 0.3, 0.5), "Balance the scale", "order",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.15), 0.65, Color(0.9, 1.0, 0.95), 7.0, true)
+	w.station(PA((x0 + x1) * 0.5, zc, 0.85), Vector3(0.8, 0.3, 0.5), "Balance the scale", "order",
 		{"title": "PHARMACY SCALE", "prompt": "Balance the pan: 9 grams exactly.",
 		"items": ["5 g", "3 g", "1 g", "10 g"],
 		"order": ["5 g", "3 g", "1 g"]},
@@ -367,11 +374,11 @@ func _morgue() -> void:
 		b.box("chrome", P(gx, gz - 0.06, 0.7 + (i / 4) * 0.7), Vector3(0.25, 0.04, 0.03))
 	Props.gurney(b, P((x0 + x1) * 0.5, zc - 1.0), 0.0, true)
 	Props.decal_quad(b, P((x0 + x1) * 0.5, zc, 0.02), 0.0, "res://textures/posters/blood_b.png", 2.0)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.35, Color(0.6, 0.85, 1.0), 7.0, true)
-	w.station(P(x0 + 0.8, _z0() + 0.6, 0.9), Vector3(0.6, 0.3, 0.4), "Cold room keypad", "keypad",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.35, Color(0.6, 0.85, 1.0), 7.0, true)
+	w.station(PA(x0 + 0.8, _z0() + 0.6, 0.9), Vector3(0.6, 0.3, 0.4), "Cold room keypad", "keypad",
 		{"title": "COLD ROOM", "code": "0310", "prompt": "Four digits. The time on the tape."},
 		{"id": "morgue_keypad", "flag": "cold_open", "once": true, "message": "The chain drops."})
-	w.station(P(x0 + 2.5, _z1() - 0.8, 0.9), Vector3(1.2, 0.8, 0.4), "Open drawer 44", "note",
+	w.station(PA(x0 + 2.5, _z1() - 0.8, 0.9), Vector3(1.2, 0.8, 0.4), "Open drawer 44", "note",
 		{"head": "DRAWER 44", "date": "",
 		"body": "The drawer is empty except for a folded towel and a smell of formalin.\n\nOn the underside of the tray, scratched with a nail:\n\n13 - 27 - 4\n\nHe said it out loud like a prayer."},
 		{"id": "drawer44", "letter": "letter_6", "clue": "locker", "once": true, "locked_if": "cold_open", "locked_msg": "The drawer bank is chained. Open it from the panel first."})
@@ -387,11 +394,11 @@ func _records() -> void:
 	Props.desk(b, P((x0 + x1) * 0.5, zc - 1.0), 0.0, 2.0, 0.7)
 	Props.lockers(b, P(x0 + 1.0, _z0() + 0.5), 0.0, 4)
 	Props.papers(b, P((x0 + x1) * 0.5, zc), rng, 10)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.5, Color(1.0, 0.92, 0.75), 7.0, true)
-	w.station(P((x0 + x1) * 0.5, zc - 1.0, 0.8), Vector3(0.5, 0.2, 0.4), "Read the file", "note",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.5, Color(1.0, 0.92, 0.75), 7.0, true)
+	w.station(PA((x0 + x1) * 0.5, zc - 1.0, 0.8), Vector3(0.5, 0.2, 0.4), "Read the file", "note",
 		{"head": "PATIENT FILE - 44", "date": "14 March 1994", "body": "NAME: withheld\nAGE: approx. 24\n\nCAUSE OF DEATH: respiratory failure, secondary to wrong administration.\n\nINJECTION GIVEN 03:10. VIAL MISLABELLED. NO DISCIPLINARY ACTION."},
 		{"id": "file44", "letter": "file_44", "once": false})
-	w.station(P(x0 + 1.0, _z0() + 0.5, 0.9), Vector3(1.6, 1.8, 0.5), "Locker 27", "keypad",
+	w.station(PA(x0 + 1.0, _z0() + 0.5, 0.9), Vector3(1.6, 1.8, 0.5), "Locker 27", "keypad",
 		{"title": "LOCKER 27", "code": "13274", "prompt": "Three numbers, then the patient."},
 		{"id": "locker27", "item": "doll", "clue": "", "once": true, "message": "A cloth doll, hair knotted at its throat"})
 
@@ -402,8 +409,8 @@ func _generator() -> void:
 	b.box("metal_rust", P((x0 + x1) * 0.5, zc + 1.4, 0.8), Vector3(2.6, 1.6, 1.2))
 	b.box("metal_rust", P((x0 + x1) * 0.5, zc + 1.4, 1.75), Vector3(0.3, 0.4, 0.3))
 	Props.pipes(b, x0 + 0.4, zc + 0.6, x1 - 0.4, zc + 0.6, 2.6, 0.06)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.3, Color(0.9, 0.8, 0.6), 6.0, true)
-	w.station(P((x0 + x1) * 0.5, zc - 0.6, 1.2), Vector3(1.2, 1.0, 0.3), "Wire the generator", "connect",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.3, Color(0.9, 0.8, 0.6), 6.0, true)
+	w.station(PA((x0 + x1) * 0.5, zc - 0.6, 1.2), Vector3(1.2, 1.0, 0.3), "Wire the generator", "connect",
 		{"title": "BACKUP GENERATOR", "prompt": "Red-A, Blue-C, Yellow-D, Black-B.",
 		"left": ["Red", "Blue", "Yellow", "Black"], "right": ["A", "B", "C", "D"],
 		"pairs": [0, 2, 3, 1]},
@@ -420,14 +427,14 @@ func _iso() -> void:
 	Props.bed(b, P(x0 + 1.6, zc), 0.0, true)
 	Props.chair(b, P(x1 - 1.2, zc + 0.8), -PI * 0.5)
 	Props.decal_quad(b, P((x0 + x1) * 0.5, zc - 0.4, 0.02), 0.0, "res://textures/posters/blood_smear.png", 1.8)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.25, Color(0.9, 0.95, 1.0), 6.0, true)
-	w.station(P(x0 + 1.6, zc, 0.95), Vector3(0.6, 0.4, 0.6), "Read the letter", "note",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.25, Color(0.9, 0.95, 1.0), 6.0, true)
+	w.station(PA(x0 + 1.6, zc, 0.95), Vector3(0.6, 0.4, 0.6), "Read the letter", "note",
 		{"head": "WHAT I AM NOW", "date": "no date", "body": "I do not know what I am now. I know the corridors.\n\nYou stopped. I do not know why you stopped."},
 		{"id": "letter8_" + str(int(x0)), "letter": "letter_8", "once": false})
 	# the intercom: only speaks if the power is back
 	b.box("metal", P(x1 - 0.25, zc, 1.35), Vector3(0.14, 0.3, 0.22))
 	b.box("dark", P(x1 - 0.33, zc, 1.35), Vector3(0.02, 0.2, 0.14))
-	w.station(P(x1 - 0.45, zc, 1.35), Vector3(0.3, 0.5, 0.4), "Use the intercom", "dial",
+	w.station(PA(x1 - 0.45, zc, 1.35), Vector3(0.3, 0.5, 0.4), "Use the intercom", "dial",
 		{"title": "INTERCOM", "prompt": "Dead. Somewhere a frequency still carries.", "target": 87.6, "tol": 0.3},
 		{"id": "intercom_" + str(int(x0)), "locked_if": "power", "locked_msg": "Dead. No power in the wing.",
 		"letter": "letter_7", "clue": "ritual", "once": false})
@@ -440,8 +447,8 @@ func _hydro() -> void:
 	b.slab("wall_tile", x0 + 0.2, _z0() + 0.2, x1 - 0.2, _z1() - 0.2, 0.02, true, false)
 	Props.pipes(b, x0 + 0.4, _z1() - 0.4, x1 - 0.4, _z1() - 0.4, 2.2, 0.05)
 	Props.decal_quad(b, P((x0 + x1) * 0.5, zc, 0.02), 0.0, "res://textures/posters/puddle.png", 3.0)
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.35, Color(0.7, 0.9, 1.0), 7.0, true)
-	w.station(P((x0 + x1) * 0.5, _z1() - 0.7, 1.4), Vector3(1.4, 0.8, 0.3), "Set the valves", "toggle",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.35, Color(0.7, 0.9, 1.0), 7.0, true)
+	w.station(PA((x0 + x1) * 0.5, _z1() - 0.7, 1.4), Vector3(1.4, 0.8, 0.3), "Set the valves", "toggle",
 		{"title": "HYDROTHERAPY VALVES", "prompt": "Cold 2.4, warm 1.1, drain 3.6 bar.",
 		"labels": ["Cold", "Warm", "Drain"], "values": [0.0, 1.0, 2.0], "targets": [2, 0, 3], "pattern": [2, 0, 3]},
 		{"id": "valves", "item": "sealed_key", "clue": "valves", "once": true, "message": "A brass key"})
@@ -456,8 +463,8 @@ func _chapel() -> void:
 	b.box("wood", P(x1 - 1.4, zc, 0.5), Vector3(0.9, 1.0, 0.6))
 	for i in 3:
 		b.box("lamp_warm", P(x1 - 1.6 + i * 0.2, zc - 0.4, 1.05), Vector3(0.06, 0.18, 0.06))
-	w.light(P(x1 - 1.4, zc, 1.4), 1.1, Color(1.0, 0.7, 0.4), 7.0, true)
-	w.station(P(x1 - 1.4, zc, 1.05), Vector3(0.6, 0.3, 0.6), "Read the letter", "note",
+	w.light(PA(x1 - 1.4, zc, 1.4), 1.1, Color(1.0, 0.7, 0.4), 7.0, true)
+	w.station(PA(x1 - 1.4, zc, 1.05), Vector3(0.6, 0.3, 0.6), "Read the letter", "note",
 		{"head": "THE DOCTOR'S LETTER", "date": "1994", "body": "The patient in 44 died at 03:10. The vial was mislabelled by the pharmacy; the pharmacy says the order came from me.\n\nI have written what happened. I have not written who I am."},
 		{"id": "letter3_chapel", "letter": "letter_3", "once": false})
 
@@ -472,6 +479,6 @@ func _sealed() -> void:
 		b.box("paint_white", P((x0 + x1) * 0.5 + cos(a) * 1.4, zc + sin(a) * 1.4, 0.02), Vector3(0.16, 0.01, 0.16), a, false)
 	b.box("wood", P((x0 + x1) * 0.5, zc, 0.45), Vector3(1.0, 0.9, 0.7))
 	b.box("fabric", P((x0 + x1) * 0.5, zc, 0.92), Vector3(1.1, 0.03, 0.8))
-	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.3), 0.4, Color(0.8, 0.7, 1.0), 6.0, true)
-	w.station(P((x0 + x1) * 0.5, zc, 1.0), Vector3(1.2, 0.6, 1.0), "The altar", "ritual",
+	w.light(PA((x0 + x1) * 0.5, zc, CEIL - 0.3), 0.4, Color(0.8, 0.7, 1.0), 6.0, true)
+	w.station(PA((x0 + x1) * 0.5, zc, 1.0), Vector3(1.2, 0.6, 1.0), "The altar", "ritual",
 		{"title": "THE SEALED ROOM"}, {"id": "altar", "once": false})
