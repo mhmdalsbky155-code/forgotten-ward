@@ -47,6 +47,7 @@ var _leg_r: Node3D
 var _arm_l: Node3D
 var _arm_r: Node3D
 var _torch_hand: Node3D
+var _beam: MeshInstance3D
 var _step_player: AudioStreamPlayer3D
 var _surfaces := ["floor_tile", "floor_lino", "floor_concrete", "floor_carpet", "wood"]
 
@@ -217,6 +218,58 @@ func _build_torch() -> void:
 	spill.omni_attenuation = 1.4
 	spill.position = Vector3(0, 0, -0.4)
 	_torch_hand.add_child(spill)
+	# visible shaft in the air, so the torch is a beam and not a painted circle
+	var beam := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.02
+	cyl.bottom_radius = 1.25
+	cyl.height = 9.0
+	cyl.radial_segments = 18
+	cyl.rings = 1
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	beam.mesh = cyl
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.albedo_color = Color(1.0, 0.93, 0.82, 0.05)
+	bm.disable_receive_shadows = true
+	beam.material_override = bm
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.rotation_degrees = Vector3(-90, 0, 0)
+	beam.position = Vector3(0, 0, -4.5)
+	beam.visible = false
+	_torch_hand.add_child(beam)
+	_beam = beam
+	# dust hanging in the air
+	var dust := CPUParticles3D.new()
+	dust.amount = 130
+	dust.lifetime = 7.0
+	dust.preprocess = 4.0
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(3.2, 1.7, 4.5)
+	dust.direction = Vector3(0, -1, 0)
+	dust.spread = 40.0
+	dust.gravity = Vector3(0, -0.02, 0)
+	dust.initial_velocity_min = 0.01
+	dust.initial_velocity_max = 0.07
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.4
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.025, 0.025)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	dm.albedo_color = Color(1.0, 0.96, 0.9, 0.2)
+	dm.disable_receive_shadows = true
+	qm.material = dm
+	dust.mesh = qm
+	dust.position = Vector3(0, 0.15, -3.2)
+	cam_pivot.add_child(dust)
 
 func set_view(tp: bool) -> void:
 	third_person = tp
@@ -380,6 +433,13 @@ func _update_torch(delta: float) -> void:
 	if torch == null:
 		return
 	torch.visible = torch_on
+	if _beam != null:
+		_beam.visible = torch_on
+		if torch_on:
+			var a: float = 0.075 * clampf(battery * 3.0, 0.0, 1.0)
+			var bmat = _beam.material_override
+			if bmat != null:
+				bmat.albedo_color.a = a
 	if not torch_on:
 		return
 	_flicker_t += delta

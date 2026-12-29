@@ -22,6 +22,10 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 var _torch_hint := 0.0
 var _step_t := 0.0
+var _model: Node3D
+var _anim: AnimationPlayer
+var _walk_anim := ""
+var _idle_anim := ""
 
 func _ready() -> void:
 	collision_layer = 8
@@ -41,6 +45,8 @@ func _ready() -> void:
 func _build() -> void:
 	body = Node3D.new()
 	add_child(body)
+	if _build_model():
+		return
 	# hunched, head down, gown to the floor so she seems to drift rather than walk
 	body.rotation.x = 0.08
 	# gown: narrow shoulders, long skirt
@@ -84,6 +90,91 @@ func _build() -> void:
 	_leg_r = _limb(body, Vector3(0.08, 0.62, 0), 0.055, 0.6, "skin_pale")
 	_mesh_box(_leg_l, Vector3(0, -0.63, 0.05), Vector3(0.09, 0.05, 0.2), "skin_pale")
 	_mesh_box(_leg_r, Vector3(0, -0.63, 0.05), Vector3(0.09, 0.05, 0.2), "skin_pale")
+
+# real rigged CC0 character (Quaternius animated zombie female) instead of
+# primitives. Falls back to the box body if the model is missing.
+func _build_model() -> bool:
+	var packed = load("res://models/zombie_female.glb")
+	if packed == null:
+		return false
+	var inst: Node3D = packed.instantiate()
+	if inst == null:
+		return false
+	body.add_child(inst)
+	_model = inst
+	# measure her from the skeleton's rest pose, since a skinned mesh reports a
+	# placeholder AABB, and scale her to a 1.72 m woman
+	var sk: Skeleton3D = null
+	sk = _find_skeleton(inst)
+	var h := 1.72
+	var foot := 0.0
+	if sk != null:
+		var lo := 1e9
+		var hi := -1e9
+		for b in sk.get_bone_count():
+			var bp: Vector3 = sk.get_bone_global_rest(b).origin
+			lo = minf(lo, bp.y)
+			hi = maxf(hi, bp.y)
+		if hi - lo > 0.05:
+			h = hi - lo
+			foot = lo
+	var s: float = 1.72 / h
+	inst.scale = Vector3(s, s, s)
+	inst.position.y = -foot * s
+	# dress her: pale gown over the clothes, blood on the guts, dead skin
+	var meshes: Array = []
+	_collect_meshes(inst, meshes)
+	for mi in meshes:
+		for i in mi.mesh.get_surface_count():
+			var m = mi.mesh.surface_get_material(i)
+			var nm := ""
+			if m != null:
+				nm = m.resource_name.to_lower()
+			if nm.contains("clothes") or nm.contains("pants") or nm.contains("darkclothes"):
+				mi.set_surface_override_material(i, Mats.get_mat("gown"))
+			elif nm.contains("guts"):
+				mi.set_surface_override_material(i, Mats.get_mat("gown_blood"))
+			elif nm.contains("skin") or nm.contains("face"):
+				mi.set_surface_override_material(i, Mats.get_mat("skin_pale"))
+			elif nm.contains("hair"):
+				mi.set_surface_override_material(i, Mats.get_mat("hair"))
+	var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
+	if ap == null:
+		for c in inst.get_children():
+			if c is AnimationPlayer:
+				ap = c
+				break
+	if ap != null:
+		_anim = ap
+		for nm in ap.get_animation_list():
+			var l := str(nm).to_lower()
+			if l.contains("walk") and not l.contains("carry"):
+				_walk_anim = str(nm)
+			elif l.contains("idle"):
+				_idle_anim = str(nm)
+		if _walk_anim == "":
+			_walk_anim = ap.get_animation_list()[0] if ap.get_animation_list().size() > 0 else ""
+		if _idle_anim == "":
+			_idle_anim = _walk_anim
+		if _idle_anim != "":
+			ap.play(_idle_anim)
+			ap.speed_scale = 0.85
+	return true
+
+func _find_skeleton(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var r := _find_skeleton(c)
+		if r != null:
+			return r
+	return null
+
+func _collect_meshes(n: Node, out: Array) -> void:
+	if n is MeshInstance3D and n.mesh != null:
+		out.append(n)
+	for c in n.get_children():
+		_collect_meshes(c, out)
 
 func _mesh_capsule(parent: Node3D, pos: Vector3, radius: float, height: float, mat: String) -> MeshInstance3D:
 	var cm := CapsuleMesh.new()
@@ -218,6 +309,17 @@ func _look_at(p: Vector3) -> void:
 	rotation.y = atan2(d.x, d.z)
 
 func _animate(delta: float, move_speed: float) -> void:
+	if _anim != null:
+		var want := _walk_anim if move_speed > 0.12 else _idle_anim
+		if want != "" and _anim.current_animation != want:
+			_anim.play(want, 0.25)
+		if _anim.current_animation == _walk_anim and _anim.get_animation(_walk_anim) != null:
+			_anim.speed_scale = clampf(move_speed / 1.0, 0.5, 1.6)
+		else:
+			_anim.speed_scale = 0.85
+		if head != null:
+			head.rotation.z = 0.0
+		return
 	_walk_phase += delta * (2.2 + move_speed * 2.0)
 	var sw := sin(_walk_phase) * 0.5
 	if _leg_l != null:

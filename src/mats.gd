@@ -158,12 +158,12 @@ static func _plain(key: String) -> Material:
 			return s
 		"skin_pale":
 			var s2 := StandardMaterial3D.new()
-			s2.albedo_color = Color(0.66, 0.63, 0.61)
-			s2.roughness = 0.85
+			s2.albedo_color = Color(0.56, 0.53, 0.52)
+			s2.roughness = 0.9
 			return s2
 		"gown":
 			var g2 := StandardMaterial3D.new()
-			g2.albedo_color = Color(0.42, 0.48, 0.48)
+			g2.albedo_color = Color(0.46, 0.5, 0.49)
 			g2.roughness = 0.95
 			return g2
 		"gown_blood":
