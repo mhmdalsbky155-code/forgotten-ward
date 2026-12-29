@@ -41,6 +41,9 @@ Also added: a first-visit reload (location.replace with ?coi=1) when crossOrigin
 
 Verified in the cloud browser: crossOriginIsolated true, loader hidden, canvas resized to 1280x720 (engine running). Screenshots from the cloud browser time out because it renders WebGL in software; local xvfb screenshots are the reliable visual check.
 
+## Pass 4 (Dec 29 04:55)
+- Third-person body rebuilt: capsule torso, shoulders, sphere head, limbs on pivots with boots, backpack, torch in the right hand. It reads as a person now instead of a black box.
+
 ## Known broken / next
 1. LOOK: torch blows out at close range (white disc), rooms stay black, body is a dark blob. Fix: torch energy ~8 + wide dim spill spot, room fixtures 2.0-2.6/range 11, ambient 0.05.
 2. Body is crude boxes; needs better silhouette + rim light.
