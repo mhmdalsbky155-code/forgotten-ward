@@ -41,10 +41,10 @@ var _interact_target: Node = null
 var _ray: RayCast3D
 var _cam_off_fp := Vector3(0, EYE_H, 0)
 var _cam_off_tp := Vector3(0.62, 1.5, 0)
-var _leg_l: MeshInstance3D
-var _leg_r: MeshInstance3D
-var _arm_l: MeshInstance3D
-var _arm_r: MeshInstance3D
+var _leg_l: Node3D
+var _leg_r: Node3D
+var _arm_l: Node3D
+var _arm_r: Node3D
 var _torch_hand: Node3D
 var _step_player: AudioStreamPlayer3D
 var _surfaces := ["floor_tile", "floor_lino", "floor_concrete", "floor_carpet", "wood"]
@@ -82,30 +82,63 @@ func _build_body() -> void:
 	body = Node3D.new()
 	body.name = "Body"
 	add_child(body)
-	# torso
-	_mesh_box(body, Vector3(0, 1.15, 0), Vector3(0.46, 0.62, 0.28), "jacket")
-	# hips
-	_mesh_box(body, Vector3(0, 0.82, 0), Vector3(0.4, 0.2, 0.26), "denim")
-	# head + neck
-	_mesh_sphere(body, Vector3(0, 1.55, 0.02), 0.115, "skin")
-	_mesh_sphere(body, Vector3(0, 1.6, -0.03), 0.12, "hair")
+	# torso and hips
+	_mesh_capsule(body, Vector3(0, 1.16, 0), 0.2, 0.62, "jacket")
+	_mesh_box(body, Vector3(0, 0.86, 0), Vector3(0.36, 0.24, 0.24), "denim")
+	_mesh_box(body, Vector3(0, 1.34, 0), Vector3(0.5, 0.12, 0.26), "jacket")
+	# neck and head
 	_mesh_box(body, Vector3(0, 1.42, 0), Vector3(0.1, 0.1, 0.1), "skin")
-	_mesh_box(body, Vector3(0, 1.38, 0), Vector3(0.48, 0.1, 0.3), "jacket")
+	_mesh_sphere(body, Vector3(0, 1.56, 0.01), 0.12, "skin")
+	_mesh_sphere(body, Vector3(0, 1.6, -0.03), 0.125, "hair")
 	# backpack
-	_mesh_box(body, Vector3(0, 1.2, 0.19), Vector3(0.34, 0.44, 0.16), "wood")
-	_leg_l = _mesh_box(body, Vector3(-0.11, 0.42, 0), Vector3(0.16, 0.72, 0.18), "denim")
-	_leg_r = _mesh_box(body, Vector3(0.11, 0.42, 0), Vector3(0.16, 0.72, 0.18), "denim")
-	_arm_l = _mesh_box(body, Vector3(-0.29, 1.16, 0), Vector3(0.12, 0.56, 0.14), "jacket")
-	_arm_r = _mesh_box(body, Vector3(0.29, 1.16, 0), Vector3(0.12, 0.56, 0.14), "jacket")
+	_mesh_box(body, Vector3(0, 1.18, 0.19), Vector3(0.32, 0.42, 0.16), "wood")
+	_mesh_box(body, Vector3(0, 1.3, 0.12), Vector3(0.34, 0.06, 0.1), "boot")
+	# limbs on pivots so they swing from the joint
+	_leg_l = _limb(body, Vector3(-0.1, 0.82, 0), 0.085, 0.78, "denim")
+	_leg_r = _limb(body, Vector3(0.1, 0.82, 0), 0.085, 0.78, "denim")
+	_arm_l = _limb(body, Vector3(-0.28, 1.36, 0), 0.06, 0.58, "jacket")
+	_arm_r = _limb(body, Vector3(0.28, 1.36, 0), 0.06, 0.58, "jacket")
+	_mesh_box(_arm_r, Vector3(0, -0.6, 0.02), Vector3(0.09, 0.1, 0.09), "skin")
+	_mesh_box(_leg_l, Vector3(0, -0.82, 0.03), Vector3(0.12, 0.1, 0.24), "boot")
+	_mesh_box(_leg_r, Vector3(0, -0.82, 0.03), Vector3(0.12, 0.1, 0.24), "boot")
 	_torch_hand = Node3D.new()
-	_torch_hand.position = Vector3(0.29, 0.95, -0.18)
-	body.add_child(_torch_hand)
+	_torch_hand.position = Vector3(0, -0.62, 0.0)
+	_arm_r.add_child(_torch_hand)
+
+func _limb(parent: Node3D, pos: Vector3, radius: float, length: float, mat: String) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = pos
+	parent.add_child(pivot)
+	var cm := CapsuleMesh.new()
+	cm.radius = radius
+	cm.height = length
+	cm.radial_segments = 10
+	cm.rings = 4
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = Mats.get_mat(mat)
+	mi.position = Vector3(0, -length * 0.5, 0)
+	pivot.add_child(mi)
+	return pivot
 
 func _mesh_box(parent: Node3D, pos: Vector3, size: Vector3, mat: String) -> MeshInstance3D:
 	var b := BoxMesh.new()
 	b.size = size
 	var mi := MeshInstance3D.new()
 	mi.mesh = b
+	mi.material_override = Mats.get_mat(mat)
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+func _mesh_capsule(parent: Node3D, pos: Vector3, radius: float, height: float, mat: String) -> MeshInstance3D:
+	var cm := CapsuleMesh.new()
+	cm.radius = radius
+	cm.height = height
+	cm.radial_segments = 12
+	cm.rings = 6
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
 	mi.material_override = Mats.get_mat(mat)
 	mi.position = pos
 	parent.add_child(mi)
