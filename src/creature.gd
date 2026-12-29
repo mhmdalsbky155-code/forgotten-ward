@@ -25,6 +25,7 @@ var _step_t := 0.0
 var _model: Node3D
 var _anim: AnimationPlayer
 var _walk_anim := ""
+var _base_y := 0.0
 var _idle_anim := ""
 
 func _ready() -> void:
@@ -93,8 +94,11 @@ func _build() -> void:
 
 # real rigged CC0 character (Quaternius animated zombie female) instead of
 # primitives. Falls back to the box body if the model is missing.
+# real CC0 model: mint.gg "Zombie Woman Character", a realistic horror sculpt
+# with its own textures. It is a static mesh (the animated version of it is a
+# paid add-on), so she moves with a slow shamble driven here.
 func _build_model() -> bool:
-	var packed = load("res://models/zombie_female.glb")
+	var packed = load("res://models/zombie_woman_real.glb")
 	if packed == null:
 		return false
 	var inst: Node3D = packed.instantiate()
@@ -102,48 +106,23 @@ func _build_model() -> bool:
 		return false
 	body.add_child(inst)
 	_model = inst
-	# measure her from the skeleton's rest pose, since a skinned mesh reports a
-	# placeholder AABB, and scale her to a 1.72 m woman
-	var sk: Skeleton3D = null
-	sk = _find_skeleton(inst)
-	var h := 1.72
-	var foot := 0.0
-	if sk != null:
-		var lo := 1e9
-		var hi := -1e9
-		for b in sk.get_bone_count():
-			var bp: Vector3 = sk.get_bone_global_rest(b).origin
-			lo = minf(lo, bp.y)
-			hi = maxf(hi, bp.y)
-		if hi - lo > 0.05:
-			h = hi - lo
-			foot = lo
-	var s: float = 1.72 / h
-	inst.scale = Vector3(s, s, s)
-	inst.position.y = -foot * s
-	# dress her: pale gown over the clothes, blood on the guts, dead skin
 	var meshes: Array = []
 	_collect_meshes(inst, meshes)
+	if meshes.is_empty():
+		return false
+	# scale her to a 1.72 m woman and stand her feet on the floor
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := Vector3(-1e9, -1e9, -1e9)
 	for mi in meshes:
-		for i in mi.mesh.get_surface_count():
-			var m = mi.mesh.surface_get_material(i)
-			var nm := ""
-			if m != null:
-				nm = m.resource_name.to_lower()
-			if nm.contains("clothes") or nm.contains("pants") or nm.contains("darkclothes"):
-				mi.set_surface_override_material(i, Mats.get_mat("gown"))
-			elif nm.contains("guts"):
-				mi.set_surface_override_material(i, Mats.get_mat("gown_blood"))
-			elif nm.contains("skin") or nm.contains("face"):
-				mi.set_surface_override_material(i, Mats.get_mat("skin_pale"))
-			elif nm.contains("hair"):
-				mi.set_surface_override_material(i, Mats.get_mat("hair"))
+		var aabb: AABB = mi.get_aabb()
+		lo = Vector3(minf(lo.x, aabb.position.x), minf(lo.y, aabb.position.y), minf(lo.z, aabb.position.z))
+		hi = Vector3(maxf(hi.x, aabb.end.x), maxf(hi.y, aabb.end.y), maxf(hi.z, aabb.end.z))
+	var h: float = maxf(0.2, hi.y - lo.y)
+	var s: float = 1.72 / h
+	inst.scale = Vector3(s, s, s)
+	inst.position.y = -lo.y * s
+	_base_y = inst.position.y
 	var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
-	if ap == null:
-		for c in inst.get_children():
-			if c is AnimationPlayer:
-				ap = c
-				break
 	if ap != null:
 		_anim = ap
 		for nm in ap.get_animation_list():
@@ -152,13 +131,8 @@ func _build_model() -> bool:
 				_walk_anim = str(nm)
 			elif l.contains("idle"):
 				_idle_anim = str(nm)
-		if _walk_anim == "":
-			_walk_anim = ap.get_animation_list()[0] if ap.get_animation_list().size() > 0 else ""
-		if _idle_anim == "":
-			_idle_anim = _walk_anim
 		if _idle_anim != "":
 			ap.play(_idle_anim)
-			ap.speed_scale = 0.85
 	return true
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -321,6 +295,14 @@ func _animate(delta: float, move_speed: float) -> void:
 			head.rotation.z = 0.0
 		return
 	_walk_phase += delta * (2.2 + move_speed * 2.0)
+	if _model != null:
+		# no rig: a slow drag, weight shifting side to side, head lolling
+		var t := _walk_phase * 0.5
+		_model.position.y = _base_y + absf(sin(t * 1.7)) * 0.022 * clampf(move_speed, 0.0, 1.5)
+		_model.rotation.z = sin(t) * 0.035
+		_model.rotation.x = 0.05 + sin(t * 1.3) * 0.02
+		_model.rotation.y = sin(t * 0.7) * 0.06
+		return
 	var sw := sin(_walk_phase) * 0.5
 	if _leg_l != null:
 		_leg_l.rotation.x = sw

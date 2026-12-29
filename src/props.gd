@@ -192,17 +192,14 @@ static func radiator(b: Build, pos: Vector3, rot_y: float, w: float = 1.2) -> vo
 		b.box("metal_rust", pos + off + Vector3(0, 0.45, 0), Vector3(0.08, 0.6, 0.12), rot_y)
 
 static func pipes(b: Build, x0: float, z0: float, x1: float, z1: float, y: float, r: float = 0.05) -> void:
+	# one continuous run, not a row of short segments that read as hanging cans
 	var dx := x1 - x0
 	var dz := z1 - z0
-	var span := sqrt(dx * dx + dz * dz)
-	var steps := int(max(2.0, span / 0.5))
-	for i in steps:
-		var t0 := float(i) / float(steps)
-		var t1 := float(i + 1) / float(steps)
-		var a := Vector3(x0 + dx * t0, y, z0 + dz * t0)
-		var c := Vector3(x0 + dx * t1, y, z0 + dz * t1)
-		var mid := (a + c) * 0.5
-		cyl(b, "metal_rust", mid, r, (c - a).length(), 6)
+	var mid := Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5)
+	if absf(dx) >= absf(dz):
+		b.box("metal_rust", mid, Vector3(absf(dx), r * 2.0, r * 2.0), 0.0)
+	else:
+		b.box("metal_rust", mid, Vector3(r * 2.0, r * 2.0, absf(dz)), 0.0)
 
 static func debris(b: Build, pos: Vector3, rng: RandomNumberGenerator, amount: int = 6) -> void:
 	for i in amount:
