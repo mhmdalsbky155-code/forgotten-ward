@@ -92,8 +92,8 @@ func _build_body() -> void:
 	_mesh_sphere(body, Vector3(0, 1.55, 0.015), 0.105, "skin")
 	_mesh_sphere(body, Vector3(0, 1.585, -0.025), 0.112, "hair")
 	# backpack
-	_mesh_box(body, Vector3(0, 1.18, 0.19), Vector3(0.32, 0.42, 0.16), "wood")
-	_mesh_box(body, Vector3(0, 1.3, 0.12), Vector3(0.34, 0.06, 0.1), "boot")
+	_mesh_box(body, Vector3(0, 1.16, 0.17), Vector3(0.26, 0.34, 0.13), "denim")
+	_mesh_box(body, Vector3(0, 1.3, 0.11), Vector3(0.28, 0.05, 0.08), "boot")
 	# limbs on pivots so they swing from the joint
 	_leg_l = _limb(body, Vector3(-0.1, 0.82, 0), 0.085, 0.78, "denim")
 	_leg_r = _limb(body, Vector3(0.1, 0.82, 0), 0.085, 0.78, "denim")
@@ -244,7 +244,7 @@ func _update_cam_fade() -> void:
 	if not third_person:
 		body.visible = false
 		return
-	body.visible = _cam_dist > 1.0
+	body.visible = _cam_dist > 1.7
 
 func _process(delta: float) -> void:
 	if cam == null or cam_pivot == null:
@@ -268,7 +268,7 @@ func _process(delta: float) -> void:
 	_cam_dist = d
 	cam.global_position = origin + back * d
 	cam.global_rotation = cam_pivot.global_rotation
-	body.visible = d > 1.0
+	body.visible = d > 1.7
 
 func look_input(rel: Vector2) -> void:
 	if frozen:

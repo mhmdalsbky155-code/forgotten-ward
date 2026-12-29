@@ -158,18 +158,18 @@ static func _plain(key: String) -> Material:
 			return s
 		"skin_pale":
 			var s2 := StandardMaterial3D.new()
-			s2.albedo_color = Color(0.55, 0.52, 0.5)
-			s2.roughness = 0.8
+			s2.albedo_color = Color(0.66, 0.63, 0.61)
+			s2.roughness = 0.85
 			return s2
 		"gown":
 			var g2 := StandardMaterial3D.new()
-			g2.albedo_color = Color(0.34, 0.42, 0.33)
-			g2.roughness = 0.9
+			g2.albedo_color = Color(0.42, 0.48, 0.48)
+			g2.roughness = 0.95
 			return g2
 		"gown_blood":
 			var g3 := StandardMaterial3D.new()
-			g3.albedo_color = Color(0.28, 0.3, 0.24)
-			g3.roughness = 0.85
+			g3.albedo_color = Color(0.16, 0.028, 0.026)
+			g3.roughness = 0.55
 			return g3
 		"hair":
 			var h := StandardMaterial3D.new()

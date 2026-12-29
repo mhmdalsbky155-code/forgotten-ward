@@ -31,6 +31,8 @@ var _shot_path := ""
 var _shot_at := Vector4.ZERO
 var _run_tests := false
 var _want_creature := false
+var _creature_still := false
+var _hercam := 0.0
 var _topdown := -1
 
 func _ready() -> void:
@@ -69,7 +71,7 @@ func _setup_environment() -> void:
 	env.background_color = Color(0.004, 0.005, 0.006)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.36, 0.5, 0.62)
-	env.ambient_light_energy = 0.2
+	env.ambient_light_energy = 0.26
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.4
 	env.tonemap_white = 4.0
@@ -464,6 +466,13 @@ func _parse_debug_args() -> void:
 			_run_tests = true
 		elif a.begins_with("--topdown="):
 			_topdown = int(a.substr(10))
+		elif a.begins_with("--hercam="):
+			_hercam = float(a.substr(9))
+			_want_creature = true
+			_creature_still = true
+		elif a == "--creaturestill":
+			_want_creature = true
+			_creature_still = true
 		elif a == "--creature":
 			_want_creature = true
 		elif a.begins_with("--at="):
@@ -491,8 +500,27 @@ func _parse_debug_args() -> void:
 			add_child(l)
 		if _want_creature:
 			var fwd: Vector3 = -player.cam_pivot.global_transform.basis.z
-			creature.place(player.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 5.0)
+			var d := 2.4 if _creature_still else 5.0
+			creature.place(player.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * d)
 			creature._look_at(player.global_position)
+			if _creature_still:
+				creature.active = false
+			if _hercam > 0.0:
+				var dc := Camera3D.new()
+				add_child(dc)
+				var eye: Vector3 = creature.global_position + Vector3(0, 1.35, 0)
+				var f: Vector3 = -player.cam_pivot.global_transform.basis.z
+				f.y = 0
+				f = f.normalized()
+				dc.look_at_from_position(eye - f * _hercam + Vector3(0, 0.35, 0), eye - Vector3(0, 0.2, 0), Vector3.UP)
+				dc.fov = 55.0
+				dc.current = true
+				var dl := OmniLight3D.new()
+				dl.light_energy = 0.7
+				dl.omni_range = 8.0
+				dl.light_color = Color(1.0, 0.94, 0.86)
+				dl.position = eye - f * 1.6 + Vector3(0, 0.6, 0)
+				add_child(dl)
 
 func run_tests() -> void:
 	var ok := 0

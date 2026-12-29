@@ -206,15 +206,17 @@ static func pipes(b: Build, x0: float, z0: float, x1: float, z1: float, y: float
 
 static func debris(b: Build, pos: Vector3, rng: RandomNumberGenerator, amount: int = 6) -> void:
 	for i in amount:
-		var off := Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2))
+		var off := Vector3(rng.randf_range(-0.85, 0.85), 0, rng.randf_range(-0.85, 0.85))
 		var s := Vector3(rng.randf_range(0.06, 0.3), rng.randf_range(0.01, 0.06), rng.randf_range(0.06, 0.4))
 		var key: String = ["wall_plaster", "wood", "metal_rust", "paper"][rng.randi_range(0, 3)]
 		b.box(key, pos + off + Vector3(0, s.y * 0.5 + 0.01, 0), s, rng.randf_range(0, TAU), false)
 
 static func papers(b: Build, pos: Vector3, rng: RandomNumberGenerator, amount: int = 8) -> void:
+	# sheets fall in a loose pile, not scattered across the whole room
+	var cx := pos + Vector3(rng.randf_range(-0.35, 0.35), 0.006, rng.randf_range(-0.35, 0.35))
 	for i in amount:
-		var off := Vector3(rng.randf_range(-1.6, 1.6), 0.006, rng.randf_range(-1.6, 1.6))
-		b.box("paper", pos + off, Vector3(rng.randf_range(0.15, 0.24), 0.004, rng.randf_range(0.2, 0.3)), rng.randf_range(0, TAU), false)
+		var off := Vector3(rng.randf_range(-0.6, 0.6), 0.0, rng.randf_range(-0.6, 0.6))
+		b.box("paper", cx + off, Vector3(rng.randf_range(0.12, 0.2), 0.004, rng.randf_range(0.16, 0.26)), rng.randf_range(0, TAU), false)
 
 static func ceiling_light(b: Build, pos: Vector3, rot_y: float = 0.0, state: String = "dead") -> void:
 	# recessed fluorescent fitting flush with the ceiling

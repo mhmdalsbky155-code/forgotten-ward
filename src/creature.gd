@@ -21,6 +21,7 @@ var _leg_r: Node3D
 var _arm_l: Node3D
 var _arm_r: Node3D
 var _torch_hint := 0.0
+var _step_t := 0.0
 
 func _ready() -> void:
 	collision_layer = 8
@@ -40,24 +41,49 @@ func _ready() -> void:
 func _build() -> void:
 	body = Node3D.new()
 	add_child(body)
-	# long gown, thin frame, bare feet
-	_mesh_capsule(body, Vector3(0, 0.95, 0), 0.19, 0.85, "gown")
-	_mesh_box(body, Vector3(0, 0.55, 0), Vector3(0.42, 0.55, 0.26), "gown")
-	_mesh_box(body, Vector3(0, 0.35, 0.02), Vector3(0.46, 0.18, 0.28), "gown_blood")
-	_mesh_box(body, Vector3(0, 1.42, 0), Vector3(0.09, 0.12, 0.09), "skin_pale")
-	head = _mesh_sphere(body, Vector3(0, 1.57, 0.01), 0.115, "skin_pale")
-	hair = _mesh_sphere(body, Vector3(0, 1.61, -0.02), 0.14, "hair")
-	_mesh_box(body, Vector3(0, 1.5, 0.08), Vector3(0.23, 0.26, 0.06), "hair")
-	_mesh_box(body, Vector3(0, 1.34, -0.11), Vector3(0.26, 0.5, 0.1), "hair")
-	_mesh_box(body, Vector3(-0.1, 1.28, 0.06), Vector3(0.08, 0.5, 0.06), "hair")
-	_mesh_box(body, Vector3(0.1, 1.24, 0.06), Vector3(0.08, 0.6, 0.06), "hair")
-	_arm_l = _limb(body, Vector3(-0.24, 1.36, 0), 0.05, 0.62, "skin_pale")
-	_arm_r = _limb(body, Vector3(0.24, 1.36, 0), 0.05, 0.62, "skin_pale")
-	_leg_l = _limb(body, Vector3(-0.09, 0.72, 0), 0.07, 0.7, "skin_pale")
-	_leg_r = _limb(body, Vector3(0.09, 0.72, 0), 0.07, 0.7, "skin_pale")
-	# dark hollows where the eyes should be
-	_mesh_box(body, Vector3(-0.045, 1.58, 0.1), Vector3(0.03, 0.03, 0.02), "dark")
-	_mesh_box(body, Vector3(0.045, 1.58, 0.1), Vector3(0.03, 0.03, 0.02), "dark")
+	# hunched, head down, gown to the floor so she seems to drift rather than walk
+	body.rotation.x = 0.08
+	# gown: narrow shoulders, long skirt
+	_mesh_capsule(body, Vector3(0, 1.05, 0), 0.115, 0.66, "gown")
+	_mesh_box(body, Vector3(0, 0.5, 0), Vector3(0.42, 0.95, 0.24), "gown")
+	_mesh_box(body, Vector3(-0.09, 0.09, 0.01), Vector3(0.2, 0.18, 0.23), "gown")
+	_mesh_box(body, Vector3(0.1, 0.07, 0.01), Vector3(0.18, 0.14, 0.23), "gown")
+	# blood: thin stains down the front, soaked hem
+	_mesh_box(body, Vector3(0.02, 0.86, 0.122), Vector3(0.15, 0.16, 0.012), "gown_blood")
+	_mesh_box(body, Vector3(-0.03, 0.7, 0.123), Vector3(0.045, 0.34, 0.012), "gown_blood")
+	_mesh_box(body, Vector3(0.05, 0.6, 0.123), Vector3(0.03, 0.46, 0.012), "gown_blood")
+	_mesh_box(body, Vector3(-0.1, 0.55, 0.123), Vector3(0.025, 0.22, 0.012), "gown_blood")
+	_mesh_box(body, Vector3(0.12, 0.48, 0.122), Vector3(0.028, 0.3, 0.012), "gown_blood")
+	_mesh_box(body, Vector3(0.0, 0.12, 0.0), Vector3(0.43, 0.09, 0.25), "gown_blood")
+	# neck and head, tipped forward and to one side
+	_mesh_box(body, Vector3(0, 1.4, 0.02), Vector3(0.07, 0.12, 0.07), "skin_pale")
+	var head_node := Node3D.new()
+	head_node.position = Vector3(0, 1.52, 0.05)
+	head_node.rotation = Vector3(0.14, 0.0, 0.12)
+	body.add_child(head_node)
+	head = _mesh_sphere(head_node, Vector3.ZERO, 0.112, "skin_pale")
+	# sunken eye hollows and a slack jaw
+	_mesh_box(head_node, Vector3(-0.042, 0.015, 0.088), Vector3(0.032, 0.04, 0.016), "dark")
+	_mesh_box(head_node, Vector3(0.042, 0.015, 0.088), Vector3(0.032, 0.04, 0.016), "dark")
+	_mesh_box(head_node, Vector3(0, -0.06, 0.092), Vector3(0.042, 0.03, 0.014), "dark")
+	# wet hair: cap, fringe over the brow, long strands either side of the face
+	hair = _mesh_sphere(head_node, Vector3(0, 0.03, -0.012), 0.115, "hair")
+	_mesh_box(head_node, Vector3(0, 0.085, 0.04), Vector3(0.2, 0.05, 0.08), "hair")
+	_mesh_box(head_node, Vector3(-0.1, -0.12, -0.01), Vector3(0.05, 0.4, 0.12), "hair")
+	_mesh_box(head_node, Vector3(0.1, -0.13, -0.01), Vector3(0.05, 0.44, 0.12), "hair")
+	_mesh_box(body, Vector3(0, 1.28, -0.1), Vector3(0.24, 0.6, 0.08), "hair")
+	_mesh_box(body, Vector3(-0.09, 1.06, -0.11), Vector3(0.1, 0.5, 0.07), "hair")
+	_mesh_box(body, Vector3(0.09, 1.02, -0.11), Vector3(0.1, 0.56, 0.07), "hair")
+	# long arms hanging past the knee, thin
+	_arm_l = _limb(body, Vector3(-0.165, 1.31, 0), 0.04, 0.8, "skin_pale")
+	_arm_r = _limb(body, Vector3(0.165, 1.31, 0), 0.04, 0.8, "skin_pale")
+	_mesh_box(_arm_l, Vector3(0, -0.85, 0.01), Vector3(0.075, 0.13, 0.055), "skin_pale")
+	_mesh_box(_arm_r, Vector3(0, -0.85, 0.01), Vector3(0.075, 0.13, 0.055), "skin_pale")
+	# bare feet under the hem
+	_leg_l = _limb(body, Vector3(-0.08, 0.62, 0), 0.055, 0.6, "skin_pale")
+	_leg_r = _limb(body, Vector3(0.08, 0.62, 0), 0.055, 0.6, "skin_pale")
+	_mesh_box(_leg_l, Vector3(0, -0.63, 0.05), Vector3(0.09, 0.05, 0.2), "skin_pale")
+	_mesh_box(_leg_r, Vector3(0, -0.63, 0.05), Vector3(0.09, 0.05, 0.2), "skin_pale")
 
 func _mesh_capsule(parent: Node3D, pos: Vector3, radius: float, height: float, mat: String) -> MeshInstance3D:
 	var cm := CapsuleMesh.new()
@@ -140,14 +166,16 @@ func _physics_process(delta: float) -> void:
 		frozen_by_light -= delta
 		_animate(delta, 0.0)
 	else:
-		# advance only when not seen
-		var dir_xz := Vector3(to_player.x, 0, to_player.z).normalized()
+		# advance only when not seen, steering around walls instead of grinding
+		# into them
+		var dir_xz := _steer(Vector3(to_player.x, 0, to_player.z).normalized())
 		velocity.x = dir_xz.x * speed
 		velocity.z = dir_xz.z * speed
 		if not is_on_floor():
 			velocity.y -= 16.0 * delta
 		move_and_slide()
 		_animate(delta, velocity.length())
+		_steps(delta, velocity.length())
 		if _dist < 2.0:
 			_look_at(p.global_position)
 	# audio by distance
@@ -160,6 +188,30 @@ func _physics_process(delta: float) -> void:
 	if _dist < 1.3 and _attack_cd <= 0.0:
 		_attack_cd = 8.0
 		main.creature_attack()
+
+# try the straight line first, then fan out to either side until a direction is
+# clear for the next metre. Cheap, but enough that she follows corridors.
+func _steer(want: Vector3) -> Vector3:
+	if want.length_squared() < 0.0001:
+		return Vector3.ZERO
+	var space := get_world_3d().direct_space_state
+	var from: Vector3 = global_position + Vector3(0, 1.0, 0)
+	for ang in [0.0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.9, -1.9]:
+		var d := want.rotated(Vector3.UP, ang)
+		var q := PhysicsRayQueryParameters3D.create(from, from + d * 1.1, 1)
+		q.exclude = [get_rid()]
+		if space.intersect_ray(q).is_empty():
+			return d
+	return want
+
+func _steps(delta: float, move_speed: float) -> void:
+	if move_speed < 0.15:
+		return
+	_step_t += delta
+	if _step_t < 0.62:
+		return
+	_step_t = 0.0
+	Audio.play_3d(self, Vector3(0, 0.1, 0), "step_concrete_" + str(1 + randi() % 4), clampf(-4.0 - _dist * 1.8, -40.0, -4.0))
 
 func _look_at(p: Vector3) -> void:
 	var d := p - global_position
