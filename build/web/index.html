@@ -96,9 +96,9 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
+		<script src="game-1798512528.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20129200,"index.wasm":33829596},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"game-1798512528","experimentalVK":false,"fileSizes":{"game-1798512528.pck?v=1798512528":20129216,"index.wasm":33829596},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = true;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -218,15 +218,24 @@ text-shadow:0 0 18px rgba(140,180,170,.25);animation:flick 6s infinite;}
 	var wrap=document.getElementById('loadwrap');
 	var pct=document.getElementById('loadpct');
 	var bar=document.getElementById('loadbarfill');
+	// first visit: the service worker needs one reload to provide the isolation headers
+	if(!window.crossOriginIsolated && navigator.serviceWorker && location.search.indexOf('coi=1')<0){
+		setTimeout(function(){
+			if(!window.crossOriginIsolated){ location.replace(location.pathname + '?coi=1'); }
+		}, 1800);
+	}
 	var t=setInterval(function(){
+		var st=document.getElementById('status');
 		var p=document.getElementById('status-progress');
-		if(p&&p.max){
+		var c=document.querySelector('canvas');
+		if(p&&p.max&&p.value>0){
 			var v=Math.round((p.value/p.max)*100);
 			pct.textContent=v+'%';
 			bar.style.width=v+'%';
-			if(v>=100){setTimeout(function(){wrap.style.display='none';},900);clearInterval(t);}
 		}
-	},100);
+		var started=(st&&(st.style.visibility==='hidden'||st.style.display==='none'))||(c&&c.width>320);
+		if(started){wrap.style.display='none';clearInterval(t);}
+	},120);
 })();
 </script>
 

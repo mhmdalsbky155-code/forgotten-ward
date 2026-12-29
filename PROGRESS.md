@@ -32,6 +32,15 @@ Engine: Godot 4.3 at /workspace/bin/Godot_v4.3-stable_linux.x86_64, templates in
 - Self test: `--selftest` opens every station panel and solves every puzzle. 45 stations, 36 doors, 12 puzzles pass.
 - Deploy is `./tools/deploy.sh` (build, patch html, push gh-pages + main).
 
+## Pass 3 (Dec 29 04:50) - WEB BOOT FIXED, READ THIS BEFORE DEPLOYING
+The live link was broken for a while: the page showed the loader and never started. Three separate causes, all fixed:
+1. Threads build needs cross-origin isolation. Keep `variant/thread_support=true` and keep `coi-serviceworker.js` in build/web with `<script src="coi-serviceworker.js">` first in head. NOTHREADS export is broken in Godot 4.3: wasm import `godot_audio_worklet_start_no_threads` is missing and instantiation dies.
+2. GitHub Pages caches for 600 s and serves a stale mix of index.js/index.wasm/index.pck. build.sh now renames the engine files to game-<timestamp>.{js,wasm,pck,worker.js,audio.worklet.js} and rewrites index.html, so every deploy is a fresh URL set. Do not remove that step.
+3. My loading overlay only hid at 100% and the default loader resets value to 0 when it finishes, so the overlay covered the running game. It now hides when #status is hidden or the canvas is wider than 320 px.
+Also added: a first-visit reload (location.replace with ?coi=1) when crossOriginIsolated is false, because the service worker needs one reload to take effect.
+
+Verified in the cloud browser: crossOriginIsolated true, loader hidden, canvas resized to 1280x720 (engine running). Screenshots from the cloud browser time out because it renders WebGL in software; local xvfb screenshots are the reliable visual check.
+
 ## Known broken / next
 1. LOOK: torch blows out at close range (white disc), rooms stay black, body is a dark blob. Fix: torch energy ~8 + wide dim spill spot, room fixtures 2.0-2.6/range 11, ambient 0.05.
 2. Body is crude boxes; needs better silhouette + rim light.

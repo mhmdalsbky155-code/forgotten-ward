@@ -1,8 +1,6 @@
 import sys
 p = sys.argv[1] if len(sys.argv) > 1 else 'build/web/index.html'
 s = open(p).read()
-if 'coi-serviceworker.js' not in s:
-    s = s.replace('\t\t<meta charset="utf-8">', '\t\t<meta charset="utf-8">\n\t\t<script src="coi-serviceworker.js"></script>', 1)
 if 'loadwrap' not in s:
     extra = '''
 <style>
@@ -27,18 +25,32 @@ text-shadow:0 0 18px rgba(140,180,170,.25);animation:flick 6s infinite;}
 	var wrap=document.getElementById('loadwrap');
 	var pct=document.getElementById('loadpct');
 	var bar=document.getElementById('loadbarfill');
+	// first visit: the service worker needs one reload to provide the isolation headers
+	if(!window.crossOriginIsolated && navigator.serviceWorker && location.search.indexOf('coi=1')<0){
+		setTimeout(function(){
+			if(!window.crossOriginIsolated){ location.replace(location.pathname + '?coi=1'); }
+		}, 1800);
+	}
 	var t=setInterval(function(){
+		var st=document.getElementById('status');
 		var p=document.getElementById('status-progress');
-		if(p&&p.max){
+		var c=document.querySelector('canvas');
+		if(p&&p.max&&p.value>0){
 			var v=Math.round((p.value/p.max)*100);
 			pct.textContent=v+'%';
 			bar.style.width=v+'%';
-			if(v>=100){setTimeout(function(){wrap.style.display='none';},900);clearInterval(t);}
 		}
-	},100);
+		var started=(st&&(st.style.visibility==='hidden'||st.style.display==='none'))||(c&&c.width>320);
+		if(started){wrap.style.display='none';clearInterval(t);}
+	},120);
 })();
 </script>
 '''
     s = s.replace('</body>', extra + '\n</body>')
+if 'coi-serviceworker.js' not in s:
+    s = s.replace('\t\t<meta charset="utf-8">', '\t\t<meta charset="utf-8">\n\t\t<script src="coi-serviceworker.js"></script>', 1)
+import time, re
+v = str(int(time.time()))
+s = re.sub(r'"index\.pck(\?v=\d+)?"', '"index.pck?v=%s"' % v, s)
 open(p, 'w').write(s)
 print('patched', p)
