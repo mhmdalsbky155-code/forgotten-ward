@@ -56,6 +56,7 @@ var _run_clip := ""
 var _bone_att: BoneAttachment3D
 var _body_model: Node3D = null
 var _idle_t := 0.0
+var _idle_clip := ""
 var _step_player: AudioStreamPlayer3D
 var _surfaces := ["floor_tile", "floor_lino", "floor_concrete", "floor_carpet", "wood"]
 
@@ -173,8 +174,20 @@ func _build_model_body() -> void:
 				_run_clip = str(nm)
 			elif l.contains("walk"):
 				_walk_clip = str(nm)
-		if _walk_clip != "":
-			# no idle clip in this rig: hold the walk at a natural stance
+		# idle baked from the CC0 Universal Animation Library onto this rig
+		var idle_res = load("res://anim/idle_torch.tres")
+		if idle_res is Animation:
+			var lib: AnimationLibrary = ap.get_animation_library("")
+			if lib == null:
+				lib = AnimationLibrary.new()
+				ap.add_animation_library("", lib)
+			lib.add_animation("idle_torch", idle_res)
+			_idle_clip = "idle_torch"
+		if _idle_clip != "":
+			ap.play(_idle_clip)
+			ap.seek(0.0, true)
+		elif _walk_clip != "":
+			# fallback: hold the walk at a natural stance
 			ap.play(_walk_clip)
 			ap.seek(0.9, true)
 			ap.pause()
@@ -206,6 +219,17 @@ func _update_body_anim() -> void:
 		return
 	var sp := Vector2(velocity.x, velocity.z).length()
 	if sp < 0.2:
+		if _idle_clip != "":
+			if _anim.current_animation != _idle_clip:
+				_anim.play(_idle_clip, 0.25)
+			_anim.speed_scale = 1.0
+			if not _anim.is_playing():
+				_anim.play(_idle_clip)
+			if _body_model != null:
+				_body_model.rotation.x = 0.0
+				_body_model.rotation.z = 0.0
+				_body_model.position.y = 0.0
+			return
 		if _anim.is_playing():
 			_anim.pause()
 		# breathing on a frozen walk pose: he shifts his weight and his chest
