@@ -26,6 +26,7 @@ var _model: Node3D
 var _anim: AnimationPlayer
 var _walk_anim := ""
 var _base_y := 0.0
+var _blob: MeshInstance3D = null
 var _idle_anim := ""
 
 func _ready() -> void:
@@ -42,6 +43,37 @@ func _ready() -> void:
 	_whisper = Audio.loop_player(self, "whisper", -60.0, Vector3(0, 1.4, 0))
 	_breath = Audio.loop_player(self, "breath_loop", -60.0, Vector3(0, 1.4, 0))
 	visible = false
+	_add_blob()
+
+# contact shadow: a soft dark disc on the floor under her, so she is planted in
+# the room instead of pasted on top of it. Generated, no texture files.
+func _add_blob() -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.78))
+	g.set_color(1, Color(0, 0, 0, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128
+	gt.height = 128
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = gt
+	m.albedo_color = Color(1, 1, 1, 1)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = false
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1.35, 1.35)
+	_blob = MeshInstance3D.new()
+	_blob.mesh = pm
+	_blob.material_override = m
+	_blob.rotation.x = -PI / 2.0
+	_blob.position = Vector3(0, 0.025, 0)
+	_blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_blob)
 
 func _build() -> void:
 	body = Node3D.new()
@@ -117,6 +149,27 @@ func _build_model() -> bool:
 		var aabb: AABB = mi.get_aabb()
 		lo = Vector3(minf(lo.x, aabb.position.x), minf(lo.y, aabb.position.y), minf(lo.z, aabb.position.z))
 		hi = Vector3(maxf(hi.x, aabb.end.x), maxf(hi.y, aabb.end.y), maxf(hi.z, aabb.end.z))
+	# the gown is a clean white sculpt: under a torch it reads as a glowing
+	# cutout. Pull the albedo down and the roughness up so she sits in the dark.
+	for mi2 in meshes:
+		var mm: MeshInstance3D = mi2
+		for si in mm.get_surface_override_material_count():
+			var sm := mm.get_surface_override_material(si)
+			if sm is StandardMaterial3D:
+				var d: StandardMaterial3D = sm.duplicate()
+				d.albedo_color = Color(0.52, 0.5, 0.47) * Color(d.albedo_color.r, d.albedo_color.g, d.albedo_color.b, 1.0)
+				d.roughness = 0.92
+				d.metallic = 0.0
+				mm.set_surface_override_material(si, d)
+		if mm.mesh != null:
+			for si2 in mm.mesh.get_surface_count():
+				var sm2 := mm.get_active_material(si2)
+				if sm2 is StandardMaterial3D and mm.get_surface_override_material(si2) == null:
+					var d2: StandardMaterial3D = sm2.duplicate()
+					d2.albedo_color = Color(0.52, 0.5, 0.47)
+					d2.roughness = 0.92
+					d2.metallic = 0.0
+					mm.set_surface_override_material(si2, d2)
 	var h: float = maxf(0.2, hi.y - lo.y)
 	var s: float = 1.72 / h
 	inst.scale = Vector3(s, s, s)
