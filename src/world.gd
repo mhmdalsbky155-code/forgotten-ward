@@ -25,7 +25,7 @@ const FLOORS := [
 		"north": [
 			{"type": "reception", "w": 9.0, "name": "Reception"},
 			{"type": "cctv", "w": 6.0, "name": "Security Office"},
-			{"type": "staff", "w": 6.0, "name": "Staff Room"},
+			{"type": "staff", "w": 6.0, "name": "Staff Room", "id": "staff", "locked": true, "locked_msg": "A keypad. Four digits.", "keypad_code": "4173", "keypad_title": "STAFF ROOM"},
 			{"type": "triage", "w": 7.0, "name": "Triage"},
 			{"type": "store", "w": 7.0, "name": "Supply Store"}
 		],
@@ -43,7 +43,7 @@ const FLOORS := [
 			{"type": "ward", "w": 8.0, "name": "Ward B - Middle"},
 			{"type": "nurse", "w": 6.0, "name": "Nurses' Station"},
 			{"type": "med", "w": 6.0, "name": "Medicine Room"},
-			{"type": "decon", "w": 7.0, "name": "Decontamination"}
+			{"type": "decon", "w": 7.0, "name": "Decontamination", "id": "decon", "locked": true, "needs_item": "decon_key", "locked_msg": "Locked. A key, not a code."}
 		],
 		"south": [
 			{"type": "ward", "w": 8.0, "name": "Ward B - South"},
@@ -59,7 +59,7 @@ const FLOORS := [
 			{"type": "xray", "w": 8.0, "name": "Radiology"},
 			{"type": "lab", "w": 7.0, "name": "Laboratory"},
 			{"type": "records", "w": 7.0, "name": "Records"},
-			{"type": "morgue", "w": 8.0, "name": "Cold Room"},
+			{"type": "morgue", "w": 8.0, "name": "Cold Room", "id": "morgue"},
 			{"type": "generator", "w": 5.0, "name": "Generator Room"}
 		],
 		"south": [
@@ -77,7 +77,7 @@ const FLOORS := [
 			{"type": "iso", "w": 7.0, "name": "Isolation B"},
 			{"type": "hydro", "w": 8.0, "name": "Hydrotherapy"},
 			{"type": "chapel", "w": 8.0, "name": "Chapel"},
-			{"type": "sealed", "w": 5.0, "name": "The Sealed Room"}
+			{"type": "sealed", "w": 5.0, "name": "The Sealed Room", "id": "sealed", "locked": true, "needs_item": "sealed_key", "locked_msg": "A brass lock, painted over. Sealed from the outside."}
 		],
 		"south": [
 			{"type": "ward", "w": 8.0, "name": "Observation"},
@@ -185,6 +185,17 @@ func _room_shell(node: Node3D, r: Rect2, y: float, side: String, spec: Dictionar
 	leaf.setup(Vector3(dx, 0.02, corridor_z), 0.0, door_w, 2.2, "wood", true)
 	leaf.rotation.y = 0.0 if side == "north" else PI
 	doors[leaf.id] = leaf
+	if spec.has("keypad_code"):
+		var kx := dx + door_w * 0.5 + 0.55
+		var kz := corridor_z + (0.12 if side == "north" else -0.12)
+		station(Vector3(kx, y + 1.35, kz), Vector3(0.35, 0.45, 0.2), "Keypad", "keypad",
+			{"title": str(spec.get("keypad_title", "KEYPAD")), "code": str(spec["keypad_code"]),
+			"prompt": "Four digits."},
+			{"id": "kp_" + leaf.id, "unlocks": leaf.id, "message": "The lock clicks open."})
+		var kb := Build.new()
+		kb.box("metal", Vector3(kx, y + 1.35, kz), Vector3(0.26, 0.34, 0.06), 0.0, false)
+		kb.box("lamp_cold", Vector3(kx, y + 1.42, kz + (0.04 if side == "north" else -0.04)), Vector3(0.18, 0.1, 0.01), 0.0, false)
+		kb.commit(node)
 	return hole
 
 func _ceiling(b: Build, x0: float, z0: float, x1: float, z1: float, y: float, holes: float) -> void:
@@ -254,7 +265,7 @@ func _add_light(node: Node3D, pos: Vector3, energy: float, col: Color, rng_m: fl
 	l.light_energy = energy
 	l.light_color = col
 	l.omni_range = rng_m
-	l.omni_attenuation = 1.6
+	l.omni_attenuation = 1.05
 	l.shadow_enabled = false
 	node.add_child(l)
 	if flicker:
@@ -307,7 +318,7 @@ func light(pos: Vector3, energy: float, col: Color, radius: float, flicker: bool
 	l.light_energy = energy
 	l.light_color = col
 	l.omni_range = radius
-	l.omni_attenuation = 1.8
+	l.omni_attenuation = 1.15
 	l.shadow_enabled = false
 	root.add_child(l)
 	if flicker:

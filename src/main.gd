@@ -25,6 +25,7 @@ var _shot_t := 0.0
 var _shot_wait := -1.0
 var _shot_path := ""
 var _shot_at := Vector4.ZERO
+var _run_tests := false
 
 func _ready() -> void:
 	_setup_environment()
@@ -59,9 +60,9 @@ func _setup_environment() -> void:
 	env.background_color = Color(0.004, 0.005, 0.006)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.36, 0.5, 0.62)
-	env.ambient_light_energy = 0.09
+	env.ambient_light_energy = 0.2
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.4
 	env.tonemap_white = 4.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
@@ -74,8 +75,8 @@ func _setup_environment() -> void:
 	env.fog_density = 0.045
 	env.fog_aerial_perspective = 0.2
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.1
-	env.adjustment_saturation = 0.92
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 0.85
 	env.adjustment_brightness = 1.0
 	env_node.environment = env
 	add_child(env_node)
@@ -428,6 +429,8 @@ func _parse_debug_args() -> void:
 		if a.begins_with("--shot="):
 			_shot_path = a.substr(7)
 			_shot_wait = 2.0
+		elif a == "--selftest":
+			_run_tests = true
 		elif a.begins_with("--at="):
 			var parts := a.substr(5).split(",")
 			if parts.size() >= 3:
@@ -440,6 +443,59 @@ func _parse_debug_args() -> void:
 		player.set_view(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+func run_tests() -> void:
+	var ok := 0
+	var fail := 0
+	for st in world.stations:
+		player.frozen = false
+		open_station(st)
+		if hud.panel == null:
+			print("FAIL station panel: ", st.id, " (", st.kind, ")")
+			fail += 1
+		else:
+			ok += 1
+			hud.close_panel()
+			player.frozen = false
+	print("STATIONS ok=", ok, " fail=", fail, " total=", world.stations.size())
+	var dok := 0
+	var dfail := 0
+	for d in world.doors.values():
+		d.locked = false
+		d.try_open(player)
+		if d.body == null:
+			dfail += 1
+		else:
+			dok += 1
+	print("DOORS ok=", dok, " fail=", dfail)
+	# puzzle answers
+	var pz := 0
+	for st in world.stations:
+		if st.kind in ["keypad", "order", "connect", "toggle", "text"]:
+			var answer = _answer_for(st)
+			if Puzzles.check(st.kind, st.data, answer):
+				pz += 1
+			else:
+				print("FAIL puzzle answer: ", st.id)
+	print("PUZZLES solvable=", pz)
+	# spawn points walkable check
+	for i in world.spawns.size():
+		print("SPAWN ", i, " ", world.spawns[i])
+	print("TEST DONE")
+
+func _answer_for(st: Station):
+	match st.kind:
+		"keypad":
+			return str(st.data.get("code", ""))
+		"order":
+			return st.data.get("order", [])
+		"connect":
+			return st.data.get("pairs", [])
+		"toggle":
+			return st.data.get("pattern", [])
+		"text":
+			return "mariam"
+	return ""
+
 func _capture() -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
@@ -448,6 +504,11 @@ func _capture() -> void:
 	get_tree().quit()
 
 func _process(delta: float) -> void:
+	if _run_tests:
+		_run_tests = false
+		run_tests()
+		get_tree().quit()
+		return
 	if _shot_wait > 0.0:
 		_shot_wait -= delta
 		if _shot_wait <= 0.0:

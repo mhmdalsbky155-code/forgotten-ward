@@ -142,11 +142,11 @@ func _build_camera() -> void:
 	cam.current = true
 	fill = OmniLight3D.new()
 	fill.light_color = Color(0.55, 0.68, 0.9)
-	fill.light_energy = 0.9
-	fill.omni_range = 4.0
+	fill.light_energy = 1.3
+	fill.omni_range = 6.0
 	fill.omni_attenuation = 1.6
-	fill.position = Vector3(0.4, 0.3, 0.6)
-	cam_pivot.add_child(fill)
+	fill.position = Vector3(0, 0, 0)
+	cam.add_child(fill)
 
 func _build_torch() -> void:
 	torch = SpotLight3D.new()
@@ -166,9 +166,9 @@ func _build_torch() -> void:
 	_torch_hand.add_child(torch)
 	wide = SpotLight3D.new()
 	wide.light_color = Color(0.9, 0.93, 1.0)
-	wide.light_energy = 2.2
+	wide.light_energy = 1.2
 	wide.spot_range = 14.0
-	wide.spot_angle = 58.0
+	wide.spot_angle = 52.0
 	wide.spot_attenuation = 1.4
 	wide.shadow_enabled = false
 	wide.position = Vector3(0, 0, 0)

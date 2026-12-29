@@ -51,10 +51,11 @@ func build() -> void:
 	var state: String = spec.get("light", "warm")
 	if state != "off":
 		Props.ceiling_light(b, P(cx, cz, CEIL), 0.0, state)
-		w.light(P(cx, cz, CEIL - 0.25), float(spec.get("light_energy", 0.75)) * 2.8,
-			Color(1.0, 0.86, 0.62) if state == "warm" else Color(0.75, 0.88, 1.0), 13.0, bool(spec.get("flicker", false)))
+		w.light(P(cx, cz, CEIL - 0.25), float(spec.get("light_energy", 0.75)) * 3.0,
+			Color(1.0, 0.86, 0.62) if state == "warm" else Color(0.75, 0.88, 1.0), 15.0, bool(spec.get("flicker", false)))
 	else:
 		Props.ceiling_light(b, P(cx, cz, CEIL), 0.0, "dead")
+
 	Props.flush_pending(node)
 	b.commit(node)
 
@@ -321,11 +322,11 @@ func _morgue() -> void:
 	w.light(P((x0 + x1) * 0.5, zc, CEIL - 0.2), 0.35, Color(0.6, 0.85, 1.0), 7.0, true)
 	w.station(P(x0 + 0.8, _z0() + 0.6, 0.9), Vector3(0.6, 0.3, 0.4), "Cold room keypad", "keypad",
 		{"title": "COLD ROOM", "code": "0310", "prompt": "Four digits. The time on the tape."},
-		{"id": "morgue_keypad", "item": "", "once": false})
+		{"id": "morgue_keypad", "flag": "cold_open", "once": true, "message": "The chain drops."})
 	w.station(P(x0 + 2.5, _z1() - 0.8, 0.9), Vector3(1.2, 0.8, 0.4), "Open drawer 44", "note",
 		{"head": "DRAWER 44", "date": "",
 		"body": "The drawer is empty except for a folded towel and a smell of formalin.\n\nOn the underside of the tray, scratched with a nail:\n\n13 - 27 - 4\n\nHe said it out loud like a prayer."},
-		{"id": "drawer44", "letter": "letter_6", "clue": "locker", "once": true})
+		{"id": "drawer44", "letter": "letter_6", "clue": "locker", "once": true, "locked_if": "cold_open", "locked_msg": "The drawer bank is chained. Open it from the panel first."})
 
 func _records() -> void:
 	var x0 := _x0()
@@ -375,6 +376,13 @@ func _iso() -> void:
 	w.station(P(x0 + 1.6, zc, 0.95), Vector3(0.6, 0.4, 0.6), "Read the letter", "note",
 		{"head": "WHAT I AM NOW", "date": "no date", "body": "I do not know what I am now. I know the corridors.\n\nYou stopped. I do not know why you stopped."},
 		{"id": "letter8_" + str(int(x0)), "letter": "letter_8", "once": false})
+	# the intercom: only speaks if the power is back
+	b.box("metal", P(x1 - 0.25, zc, 1.35), Vector3(0.14, 0.3, 0.22))
+	b.box("dark", P(x1 - 0.33, zc, 1.35), Vector3(0.02, 0.2, 0.14))
+	w.station(P(x1 - 0.45, zc, 1.35), Vector3(0.3, 0.5, 0.4), "Use the intercom", "dial",
+		{"title": "INTERCOM", "prompt": "Dead. Somewhere a frequency still carries.", "target": 87.6, "tol": 0.3},
+		{"id": "intercom_" + str(int(x0)), "locked_if": "power", "locked_msg": "Dead. No power in the wing.",
+		"letter": "letter_7", "clue": "ritual", "once": false})
 
 func _hydro() -> void:
 	var x0 := _x0()
@@ -402,8 +410,8 @@ func _chapel() -> void:
 		b.box("lamp_warm", P(x1 - 1.6 + i * 0.2, zc - 0.4, 1.05), Vector3(0.06, 0.18, 0.06))
 	w.light(P(x1 - 1.4, zc, 1.4), 1.1, Color(1.0, 0.7, 0.4), 7.0, true)
 	w.station(P(x1 - 1.4, zc, 1.05), Vector3(0.6, 0.3, 0.6), "Read the letter", "note",
-		{"head": "THE WAY BACK", "date": "no date", "body": "Three things in one room: my name, the thing I was tied to, and the place where he did it."},
-		{"id": "letter7", "letter": "letter_7", "clue": "ritual", "once": false})
+		{"head": "THE DOCTOR'S LETTER", "date": "1994", "body": "The patient in 44 died at 03:10. The vial was mislabelled by the pharmacy; the pharmacy says the order came from me.\n\nI have written what happened. I have not written who I am."},
+		{"id": "letter3_chapel", "letter": "letter_3", "once": false})
 
 func _sealed() -> void:
 	var x0 := _x0()

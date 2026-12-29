@@ -33,10 +33,10 @@ const BASE := {
 	"wall_paper": ["decrepit_wallpaper", Color(0.6, 0.55, 0.48)],
 	"wall_plaster": ["plastered_wall_05", Color(0.8, 0.84, 0.86)],
 	"ceiling": ["ceiling_interior", Color(0.58, 0.6, 0.6)],
-	"metal": ["metal_plate", Color(0.55, 0.56, 0.58)],
-	"metal_rust": ["rusty_metal", Color(0.6, 0.5, 0.42)],
-	"wood": ["wood_planks", Color(0.5, 0.42, 0.34)],
-	"fabric": ["denim_fabric", Color(0.62, 0.66, 0.7)],
+	"metal": ["metal_plate", Color(0.78, 0.8, 0.82)],
+	"metal_rust": ["rusty_metal", Color(0.75, 0.62, 0.5)],
+	"wood": ["wood_planks", Color(0.66, 0.55, 0.44)],
+	"fabric": ["denim_fabric", Color(0.75, 0.8, 0.85)],
 }
 
 static var _cache: Dictionary = {}
