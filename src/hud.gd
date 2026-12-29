@@ -21,6 +21,7 @@ var holder: Control
 var panel: Control = null
 var buttons: Array = []
 var vignette: TextureRect
+var fade: ColorRect
 var stick_vec := Vector2.ZERO
 var _joy_id := -1
 var _look_id := -1
@@ -109,6 +110,12 @@ func build() -> void:
 	var bat_lbl := Panels.label("TORCH", 13, Color(0.7, 0.7, 0.65), Panels.font_body())
 	bat_lbl.position = Vector2(28, 40)
 	root.add_child(bat_lbl)
+	# fade for attacks and transitions
+	fade = ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(fade)
 	# holder for panels
 	holder = Control.new()
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -229,6 +236,10 @@ func _process(delta: float) -> void:
 	_time += delta
 	if toast_label.modulate.a > 0.01:
 		toast_label.modulate.a = maxf(0.0, toast_label.modulate.a - delta * 0.4)
+
+func fade_to(a: float, secs: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", a, secs)
 
 func set_prompt(t: String) -> void:
 	if prompt_label.text != t:

@@ -21,11 +21,16 @@ var state := {
 }
 var started := false
 var selected_item := ""
+var creature: Creature
+var checkpoint := Vector3(3.0, 0.2, 0.0)
+var checkpoint_yaw := -PI * 0.5
+var _attacking := false
 var _shot_t := 0.0
 var _shot_wait := -1.0
 var _shot_path := ""
 var _shot_at := Vector4.ZERO
 var _run_tests := false
+var _want_creature := false
 
 func _ready() -> void:
 	_setup_environment()
@@ -50,6 +55,9 @@ func _ready() -> void:
 	hud.look.connect(func(d): player.look_input(d * float(Cfg.settings.get("sens", 1.0)) * 1.4))
 	apply_settings()
 	amb = Audio.loop_player(world_node, "amb_ward_loop", -14.0, Vector3(10, 1, 0))
+	creature = Creature.new()
+	creature.main = self
+	add_child(creature)
 	_show_menu()
 	_parse_debug_args()
 
@@ -142,6 +150,9 @@ func _new_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.toast(Story.PROMPTS["start"])
 	Audio.play_3d(world_node, player.global_position, "door_slam", -8.0)
+	checkpoint = Vector3(3.0, 0.2, 0.0)
+	checkpoint_yaw = -PI * 0.5
+	creature.place(Vector3(34.0, 0.2, 0.0))
 	save_game()
 
 func _load_game() -> void:
@@ -159,6 +170,9 @@ func _load_game() -> void:
 	started = true
 	var p: Array = state["pos"]
 	player.teleport(Vector3(p[0], p[1], p[2]), float(state["yaw"]))
+	checkpoint = Vector3(p[0], p[1], p[2])
+	checkpoint_yaw = float(state["yaw"])
+	creature.place(checkpoint + Vector3(18.0, 0.0, 0.0))
 	player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	for id in state["solved"]:
@@ -167,6 +181,20 @@ func _load_game() -> void:
 				s.solved = true
 	_apply_flags()
 
+func creature_attack() -> void:
+	if _attacking:
+		return
+	_attacking = true
+	Audio.play_ui(hud.root, "scream", -2.0)
+	hud.fade_to(1.0, 0.5)
+	await get_tree().create_timer(1.4).timeout
+	player.teleport(checkpoint, checkpoint_yaw)
+	creature.place(checkpoint + Vector3(18.0, 0.0, 0.0))
+	hud.toast("You wake where you last stood. She is patient.")
+	await get_tree().create_timer(0.6).timeout
+	hud.fade_to(0.0, 1.2)
+	_attacking = false
+
 func _apply_flags() -> void:
 	for d in world.doors.values():
 		if d.needs_flag != "" and has_flag(d.needs_flag):
@@ -174,6 +202,8 @@ func _apply_flags() -> void:
 
 func save_game() -> void:
 	state["pos"] = [player.global_position.x, player.global_position.y, player.global_position.z]
+	checkpoint = player.global_position
+	checkpoint_yaw = player.rotation.y
 	state["yaw"] = player.rotation.y
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
 	if f != null:
@@ -431,6 +461,8 @@ func _parse_debug_args() -> void:
 			_shot_wait = 2.0
 		elif a == "--selftest":
 			_run_tests = true
+		elif a == "--creature":
+			_want_creature = true
 		elif a.begins_with("--at="):
 			var parts := a.substr(5).split(",")
 			if parts.size() >= 3:
@@ -442,6 +474,10 @@ func _parse_debug_args() -> void:
 		player.teleport(Vector3(_shot_at.x, _shot_at.y, _shot_at.z), _shot_at.w)
 		player.set_view(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if _want_creature:
+			var fwd: Vector3 = -player.cam_pivot.global_transform.basis.z
+			creature.place(player.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 5.0)
+			creature._look_at(player.global_position)
 
 func run_tests() -> void:
 	var ok := 0

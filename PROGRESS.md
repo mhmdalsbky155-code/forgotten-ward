@@ -44,6 +44,11 @@ Verified in the cloud browser: crossOriginIsolated true, loader hidden, canvas r
 ## Pass 4 (Dec 29 04:55)
 - Third-person body rebuilt: capsule torso, shoulders, sphere head, limbs on pivots with boots, backpack, torch in the right hand. It reads as a person now instead of a black box.
 
+## Pass 5 (Dec 29 05:18)
+- The creature exists: src/creature.gd, a woman in a gown with matted hair. She advances only when the player is not looking at her, freezes while the torch beam is on her (with a toast the first time), whispers and breathes louder as she closes, and on contact fades to black and returns the player to the last checkpoint with a scream.
+- Checkpoints are the last save (every solved station) plus game start.
+- Debug: `--creature` places her 5 m in front for screenshots; `--selftest` runs the station/puzzle test.
+
 ## Known broken / next
 1. LOOK: torch blows out at close range (white disc), rooms stay black, body is a dark blob. Fix: torch energy ~8 + wide dim spill spot, room fixtures 2.0-2.6/range 11, ambient 0.05.
 2. Body is crude boxes; needs better silhouette + rim light.
