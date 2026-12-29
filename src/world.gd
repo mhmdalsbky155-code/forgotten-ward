@@ -130,8 +130,13 @@ func _build_floor(i: int) -> void:
 		x += w + 0.18
 	# ---- corridor walls with door holes (built after we know the holes)
 	var cw := Build.new()
-	cw.wall_holes("wall_paint", 0.0, CORR_Z, X_END, CORR_Z, 0.0, CEIL, holes_n)
-	cw.wall_holes("wall_paint", 0.0, -CORR_Z, X_END, -CORR_Z, 0.0, CEIL, holes_s)
+	cw.wall_holes("wall_tile", 0.0, CORR_Z, X_END, CORR_Z, 0.0, 1.15, holes_n)
+	cw.wall_holes("wall_paint", 0.0, CORR_Z, X_END, CORR_Z, 1.15, CEIL, holes_n)
+	cw.wall_holes("wall_tile", 0.0, -CORR_Z, X_END, -CORR_Z, 0.0, 1.15, holes_s)
+	cw.wall_holes("wall_paint", 0.0, -CORR_Z, X_END, -CORR_Z, 1.15, CEIL, holes_s)
+	# dark trim line where the tile meets the paint
+	cw.box("dark", Vector3(X_END * 0.5, 1.16, CORR_Z), Vector3(X_END, 0.05, 0.19), 0.0, false)
+	cw.box("dark", Vector3(X_END * 0.5, 1.16, -CORR_Z), Vector3(X_END, 0.05, 0.19), 0.0, false)
 	# end caps
 	cw.wall_holes("wall_paint", 0.0, -CORR_Z, 0.0, CORR_Z, 0.0, CEIL, [{"u": CORR_Z, "w": 1.4, "y0": 0.0, "y1": 2.3}])
 	cw.wall_holes("wall_paint", X_END, -CORR_Z, X_END, CORR_Z, 0.0, CEIL, [{"u": CORR_Z, "w": 1.6, "y0": 0.0, "y1": 2.3}])
@@ -157,15 +162,21 @@ func _room_shell(node: Node3D, r: Rect2, y: float, side: String, spec: Dictionar
 	b.slab("floor_tile", x0, z0, x1, z1, 0.0, true)
 	_ceiling(b, x0, z0, x1, z1, 0.0, 0.08)
 	var wall_key: String = spec.get("wall", "wall_paint")
-	# three solid walls
+	# three solid walls: tiled dado to 1.15 m, painted plaster above
 	if side == "north":
-		b.wall(wall_key, x0, z1, x1, z1, 0.0, CEIL)
-		b.wall(wall_key, x0, z0, x0, z1, 0.0, CEIL)
-		b.wall(wall_key, x1, z0, x1, z1, 0.0, CEIL)
+		b.wall("wall_tile", x0, z1, x1, z1, 0.0, 1.15)
+		b.wall(wall_key, x0, z1, x1, z1, 1.15, CEIL)
+		b.wall("wall_tile", x0, z0, x0, z1, 0.0, 1.15)
+		b.wall(wall_key, x0, z0, x0, z1, 1.15, CEIL)
+		b.wall("wall_tile", x1, z0, x1, z1, 0.0, 1.15)
+		b.wall(wall_key, x1, z0, x1, z1, 1.15, CEIL)
 	else:
-		b.wall(wall_key, x0, z0, x1, z0, 0.0, CEIL)
-		b.wall(wall_key, x0, z0, x0, z1, 0.0, CEIL)
-		b.wall(wall_key, x1, z0, x1, z1, 0.0, CEIL)
+		b.wall("wall_tile", x0, z0, x1, z0, 0.0, 1.15)
+		b.wall(wall_key, x0, z0, x1, z0, 1.15, CEIL)
+		b.wall("wall_tile", x0, z0, x0, z1, 0.0, 1.15)
+		b.wall(wall_key, x0, z0, x0, z1, 1.15, CEIL)
+		b.wall("wall_tile", x1, z0, x1, z1, 0.0, 1.15)
+		b.wall(wall_key, x1, z0, x1, z1, 1.15, CEIL)
 	b.commit(node)
 	var door_u := x0 + r.size.x * float(spec.get("door", 0.5)) - x0
 	var door_w := float(spec.get("door_w", 1.4))

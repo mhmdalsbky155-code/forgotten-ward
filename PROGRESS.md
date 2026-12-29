@@ -24,6 +24,14 @@ Engine: Godot 4.3 at /workspace/bin/Godot_v4.3-stable_linux.x86_64, templates in
 - 15 puzzles wired to stations across floors + story letters (Story.LETTERS).
 - Save/load to user://save.json, settings to user://settings.json.
 
+## Pass 2 (Dec 29 03:50)
+- Tile dado (long_white_tiles) to 1.15 m on every wall + dark trim: the corridor now reads as a hospital, not a concrete tunnel.
+- Exposure 1.4, ambient 0.20, room fixtures x3.0 energy range 15, torch 9 + wide spill 1.2 + hand-held (aim follows camera).
+- Locked doors: staff room (keypad 4173 on the wall beside it), decontamination (needs decon_key from the nurse drawers), sealed room (needs sealed_key from hydro valves). Morgue door open, drawer bank chained behind the 0310 keypad.
+- Intercom station added in Isolation A (dial 87.6, needs power flag from the generator wiring).
+- Self test: `--selftest` opens every station panel and solves every puzzle. 45 stations, 36 doors, 12 puzzles pass.
+- Deploy is `./tools/deploy.sh` (build, patch html, push gh-pages + main).
+
 ## Known broken / next
 1. LOOK: torch blows out at close range (white disc), rooms stay black, body is a dark blob. Fix: torch energy ~8 + wide dim spill spot, room fixtures 2.0-2.6/range 11, ambient 0.05.
 2. Body is crude boxes; needs better silhouette + rim light.
